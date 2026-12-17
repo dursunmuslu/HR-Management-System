@@ -126,6 +126,55 @@
           }
         }
 
+        <!-- MOLA & PERFORMANS -->
+        @if (showShifts || showTimesheets) {
+          <p class="navigation-title">
+            Mola & Performans
+          </p>
+
+          @if (showShifts) {
+            <a
+              routerLink="/breaks"
+              routerLinkActive="active"
+              (click)="closeSidebar()"
+            >
+              <span class="menu-icon">◔</span>
+              <span>Mola Takibim</span>
+            </a>
+          }
+
+          @if (showTimesheets) {
+            <a
+              routerLink="/development"
+              routerLinkActive="active"
+              (click)="closeSidebar()"
+            >
+              <span class="menu-icon">◎</span>
+              <span>Gelişim ve Hedeflerim</span>
+            </a>
+          }
+
+          @if (isLeaderOrManager) {
+            <a
+              routerLink="/team-breaks"
+              routerLinkActive="active"
+              (click)="closeSidebar()"
+            >
+              <span class="menu-icon">◫</span>
+              <span>Ekip Mola Monitörü</span>
+            </a>
+
+            <a
+              routerLink="/team-performance"
+              routerLinkActive="active"
+              (click)="closeSidebar()"
+            >
+              <span class="menu-icon">◈</span>
+              <span>Ekip Performansı</span>
+            </a>
+          }
+        }
+
         <!-- İZİN YÖNETİMİ -->
         @if (showLeaves) {
           <p class="navigation-title">

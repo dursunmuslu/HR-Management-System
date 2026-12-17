@@ -1,0 +1,475 @@
+<section class="page">
+  <!-- ================= BAŞLIK ================= -->
+  <header class="page-header">
+    <div>
+      <span class="eyebrow">Mola Yönetimi</span>
+      <h1>Mola Takibim</h1>
+      <p>Günlük mola hakkınızı, planlı saatlerinizi ve dönüş sürelerinizi tek ekrandan yönetin.</p>
+    </div>
+
+    <div class="clock-card">
+      <hr-icon name="clock" [size]="18" />
+      <div>
+        <strong>{{ now() | date: 'HH:mm:ss' }}</strong>
+        <small>{{ headerDate() }}</small>
+      </div>
+    </div>
+  </header>
+
+  @if (toast(); as t) {
+    <div class="toast" [class]="'toast toast-' + t.kind" role="status">
+      <hr-icon [name]="t.kind === 'danger' ? 'alert' : t.kind === 'success' ? 'checkCircle' : 'bell'" [size]="18" />
+      <span>{{ t.text }}</span>
+      <button type="button" aria-label="Kapat" (click)="toast.set(null)"><hr-icon name="x" [size]="16" /></button>
+    </div>
+  }
+
+  @if (loading()) {
+    <div class="skeleton-grid">
+      <div class="skeleton tall"></div>
+      <div class="skeleton"></div>
+    </div>
+  } @else if (errorMessage()) {
+    <div class="card error-card">
+      <hr-icon name="alert" [size]="28" />
+      <strong>Mola bilgileri yüklenemedi</strong>
+      <span>{{ errorMessage() }}</span>
+      <button class="btn-secondary" type="button" (click)="load()">
+        <hr-icon name="refresh" [size]="16" /> Tekrar dene
+      </button>
+    </div>
+  } @else if (state()) {
+    @let s = state()!;
+    <div class="layout">
+      <!-- ========================== SOL KOLON ========================== -->
+      <div class="main-col">
+        <!-- 1. VARDİYA DURUMU -->
+        <article class="card shift-card" [class.post]="phase() === 'POST_SHIFT'">
+          <div class="shift-top">
+            <div>
+              <span class="label">{{ phaseLabel() }}</span>
+              @if (phase() !== 'POST_SHIFT') {
+                <div class="countdown">{{ shiftCountdown() }}</div>
+              } @else {
+                <div class="countdown done">Paydos</div>
+                <span class="sub">Bugünkü vardiyanız tamamlandı. Gün sonu raporunuzu inceleyebilirsiniz.</span>
+              }
+            </div>
+
+            <div class="shift-times">
+              <div>
+                <span>Giriş</span>
+                <strong>{{ s.plan.start_time }}</strong>
+              </div>
+              <div class="divider"></div>
+              <div>
+                <span>Çıkış</span>
+                <strong>{{ s.plan.end_time }}</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="timeline">
+            <div class="track">
+              <div class="fill" [style.width.%]="shiftProgress()"></div>
+              @for (m of timeline(); track m.label) {
+                <span
+                  class="marker"
+                  [class.meal]="m.type === 'MEAL'"
+                  [class.done]="m.done"
+                  [style.left.%]="m.left"
+                  [attr.title]="m.label"
+                ></span>
+              }
+              @if (phase() === 'ON_SHIFT') {
+                <span class="now-pin" [style.left.%]="shiftProgress()"></span>
+              }
+            </div>
+            <div class="timeline-legend">
+              <span><i class="dot short"></i> Planlı kısa mola</span>
+              <span><i class="dot meal"></i> Planlı yemek</span>
+              <span class="pct">%{{ shiftProgress() | number: '1.0-0' }} tamamlandı</span>
+            </div>
+          </div>
+        </article>
+
+        <!-- 2. AKILLI HATIRLATICILAR -->
+        @if (!active()) {
+          <div class="reminders">
+            @if (s.next_planned_break; as next) {
+              <div class="reminder" [class.due]="(nextBreakSeconds() ?? 1) <= 0">
+                <hr-icon name="coffee" [size]="20" />
+                <div>
+                  <span>{{ next.sequence_no }}. mola planı • {{ next.time }}</span>
+                  <strong>
+                    @if ((nextBreakSeconds() ?? 0) > 0) {
+                      Molaya kalan {{ formatHms(nextBreakSeconds() ?? 0) }}
+                    } @else {
+                      Mola vakti geldi
+                    }
+                  </strong>
+                </div>
+              </div>
+            }
+
+            @if (showMealRadar() && s.planned_meal; as meal) {
+              <div class="reminder meal" [class.due]="(mealSeconds() ?? 1) <= 0">
+                <hr-icon name="meal" [size]="20" />
+                <div>
+                  <span>Yemek planı • {{ meal.time }}</span>
+                  <strong>
+                    @if ((mealSeconds() ?? 0) > 0) {
+                      Yemeğe kalan {{ formatHms(mealSeconds() ?? 0) }}
+                    } @else {
+                      Yemek saati geldi
+                    }
+                  </strong>
+                </div>
+              </div>
+            }
+          </div>
+        }
+
+        <!-- 3. AKTİF MOLA (DAİRESEL SAYAÇ) VEYA BAŞLATMA KARTLARI -->
+        @if (active(); as a) {
+          <article class="card active-card" [class.critical]="isCritical()" [class.overtime]="isOvertime()">
+            <div class="active-head">
+              <span class="pill" [class.meal]="a.break_type === 'MEAL'">
+                <hr-icon [name]="a.break_type === 'MEAL' ? 'meal' : 'coffee'" [size]="14" />
+                {{ a.break_type === 'MEAL' ? 'Yemek Molası' : a.sequence_no + '. Kısa Mola' }}
+                • {{ a.allowed_seconds / 60 }} dk
+              </span>
+              @if (sessionDeviation(a); as dev) {
+                <span class="dev">{{ dev }}</span>
+              }
+            </div>
+
+            <div class="ring-wrap">
+              <svg viewBox="0 0 240 240" class="ring" aria-hidden="true">
+                <circle class="ring-bg" cx="120" cy="120" [attr.r]="ringRadius" />
+                <circle
+                  class="ring-fg"
+                  cx="120"
+                  cy="120"
+                  [attr.r]="ringRadius"
+                  [attr.stroke-dasharray]="ringCircumference"
+                  [attr.stroke-dashoffset]="ringOffset()"
+                />
+              </svg>
+              <div class="ring-center">
+                <strong>{{ activeDisplay() }}</strong>
+                <span>{{ isOvertime() ? 'süre aşıldı' : 'kalan süre' }}</span>
+              </div>
+            </div>
+
+            <div class="return-row">
+              <div>
+                <span>Başlangıç</span>
+                <strong>{{ formatClock(a.started_at) }}</strong>
+              </div>
+              <div>
+                <span>Dönüş saati</span>
+                <strong class="return">{{ formatClock(a.expected_end_at) }}</strong>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              class="finish-btn"
+              [class.danger]="isOvertime()"
+              [disabled]="pending()"
+              (click)="finishBreak()"
+            >
+              <hr-icon name="stop" [size]="16" />
+              Molayı Bitir
+            </button>
+          </article>
+        } @else {
+          <div class="action-grid">
+            <button
+              type="button"
+              class="action-card"
+              [disabled]="pending() || s.usage.short_remaining === 0"
+              (click)="startBreak('SHORT')"
+            >
+              <span class="icon-box"><hr-icon name="coffee" [size]="22" /></span>
+              <span class="minutes">{{ s.plan.short_break_minutes }}<small>dk</small></span>
+              <strong>Kısa Mola Başlat</strong>
+              <span class="hint">
+                {{ s.usage.short_remaining > 0 ? (s.usage.short_used + 1) + '. mola hakkı' : 'Bugünkü hakkınız doldu' }}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              class="action-card meal"
+              [disabled]="pending() || s.usage.meal_used"
+              (click)="startBreak('MEAL')"
+            >
+              <span class="icon-box"><hr-icon name="meal" [size]="22" /></span>
+              <span class="minutes">{{ s.plan.meal_break_minutes }}<small>dk</small></span>
+              <strong>Yemek Molası Başlat</strong>
+              <span class="hint">{{ s.usage.meal_used ? 'Kullanıldı' : '1 yemek hakkı' }}</span>
+            </button>
+          </div>
+        }
+
+        <!-- 4. BUGÜNKÜ HAREKETLER -->
+        <article class="card">
+          <div class="card-title">
+            <h3><hr-icon name="activity" [size]="18" /> Bugünkü Hareketler</h3>
+            <button type="button" class="link-btn" (click)="showReport.set(true)">
+              Gün sonu raporu <hr-icon name="chevronRight" [size]="14" />
+            </button>
+          </div>
+
+          @if (completedSessions().length === 0) {
+            <div class="empty">
+              <hr-icon name="coffee" [size]="28" />
+              <strong>Henüz tamamlanmış mola yok</strong>
+              <span>Başlattığınız molalar burada süre ve plan sapmasıyla listelenir.</span>
+            </div>
+          } @else {
+            <ul class="session-list">
+              @for (item of completedSessions(); track item.id) {
+                <li [class.over]="item.overtime_seconds > 0">
+                  <span class="type-dot" [class.meal]="item.break_type === 'MEAL'"></span>
+                  <div class="session-main">
+                    <strong>{{ item.title }}</strong>
+                    <span>
+                      {{ formatDuration(item.elapsed_seconds) }}
+                      @if (item.overtime_seconds > 0) {
+                        <em class="over-text">• +{{ formatDuration(item.overtime_seconds) }} aşım</em>
+                      } @else {
+                        <em class="ok-text">• Tam vaktinde</em>
+                      }
+                    </span>
+                    @if (sessionDeviation(item); as dev) {
+                      <small>{{ dev }}</small>
+                    }
+                  </div>
+                  <span class="session-time">{{ formatClock(item.started_at) }} → {{ formatClock(item.ended_at) }}</span>
+                </li>
+              }
+            </ul>
+          }
+        </article>
+      </div>
+
+      <!-- ========================== SAĞ KOLON ========================== -->
+      <aside class="side-col">
+        <!-- MOLA HAKLARI -->
+        <article class="card quota-card">
+          <div class="card-title">
+            <h3><hr-icon name="target" [size]="18" /> Bugünkü Haklarım</h3>
+          </div>
+
+          <div class="quota-row">
+            <div>
+              <span class="label">Kısa mola</span>
+              <div class="dots">
+                @for (used of quotaDots(); track $index) {
+                  <span class="q-dot" [class.used]="used"></span>
+                }
+              </div>
+            </div>
+            <strong class="quota-num">{{ s.usage.short_remaining }}<small>/{{ s.plan.short_break_quota }}</small></strong>
+          </div>
+
+          <div class="quota-row">
+            <div>
+              <span class="label">Yemek molası</span>
+              <span class="meal-state" [class.used]="s.usage.meal_used">
+                {{ s.usage.meal_used ? 'Kullanıldı' : s.plan.meal_break_minutes + ' dk hakkınız var' }}
+              </span>
+            </div>
+            <hr-icon [name]="s.usage.meal_used ? 'checkCircle' : 'meal'" [size]="22" />
+          </div>
+
+          <div class="budget">
+            <div class="budget-head">
+              <span>Kullanılan mola süresi</span>
+              <strong>{{ formatDuration(s.usage.total_break_seconds) }} / {{ formatDuration(s.usage.allowed_break_seconds) }}</strong>
+            </div>
+            <div class="bar"><div [style.width.%]="breakBudgetPercent()"></div></div>
+          </div>
+
+          <div class="mini-kpis">
+            <div [class.bad]="s.usage.total_overtime_seconds > 0">
+              <span>Toplam aşım</span>
+              <strong>{{ s.usage.total_overtime_seconds > 0 ? '+' + formatDuration(s.usage.total_overtime_seconds) : '0 dk' }}</strong>
+            </div>
+            <div [class.good]="s.usage.compliance_rate === 100">
+              <span>Zamanında dönüş</span>
+              <strong>%{{ s.usage.compliance_rate }}</strong>
+            </div>
+          </div>
+        </article>
+
+        <!-- GÜNLÜK PLAN -->
+        <article class="card plan-card">
+          <div class="card-title">
+            <h3><hr-icon name="calendar" [size]="18" /> Günlük Planım</h3>
+            @if (s.plan.can_edit && !editing()) {
+              <button type="button" class="link-btn" (click)="openEditor()">
+                <hr-icon name="edit" [size]="14" /> Düzenle
+              </button>
+            }
+          </div>
+
+          <div class="source" [class.locked]="s.plan.is_locked">
+            <hr-icon [name]="s.plan.is_locked ? 'lock' : 'file'" [size]="15" />
+            <span>
+              {{ sourceLabels[s.plan.source] }}
+              @if (s.plan.is_locked) { • Değiştirilemez }
+            </span>
+          </div>
+
+          @if (!editing()) {
+            <ul class="plan-list">
+              @for (slot of s.plan.planned_breaks; track $index) {
+                <li [class.done]="$index < s.usage.short_used">
+                  <span><hr-icon name="coffee" [size]="14" /> {{ $index + 1 }}. kısa mola</span>
+                  <strong>{{ slot || 'Serbest' }}</strong>
+                </li>
+              }
+              <li class="meal" [class.done]="s.usage.meal_used">
+                <span><hr-icon name="meal" [size]="14" /> Yemek molası</span>
+                <strong>{{ s.plan.planned_meal || 'Serbest' }}</strong>
+              </li>
+            </ul>
+            @if (s.plan.is_locked) {
+              <p class="note">Planınız yöneticiniz tarafından atanmıştır. Değişiklik için takım liderinize başvurun.</p>
+            }
+          } @else {
+            <form class="plan-form" (ngSubmit)="savePlan()">
+              <label class="field-label">Kısa mola hakkı ({{ s.plan.short_break_minutes }} dk)</label>
+              <div class="segmented">
+                @for (q of quotaOptions; track q) {
+                  <button type="button" [class.active]="planForm.quota === q" (click)="setQuota(q)">{{ q }}</button>
+                }
+              </div>
+
+              <div class="two-col">
+                <label>
+                  <span>Giriş</span>
+                  <input type="time" name="start" [(ngModel)]="planForm.start" required />
+                </label>
+                <label>
+                  <span>Çıkış</span>
+                  <input type="time" name="end" [(ngModel)]="planForm.end" required />
+                </label>
+              </div>
+
+              <span class="field-label">Planlı saatler (isteğe bağlı)</span>
+              @for (i of quotaOptions.slice(0, planForm.quota); track i) {
+                <label class="slot">
+                  <span>{{ i }}. kısa mola</span>
+                  <input type="time" [name]="'b' + i" [(ngModel)]="planForm.breaks[i - 1]" />
+                </label>
+              }
+              <label class="slot meal">
+                <span>Yemek molası</span>
+                <input type="time" name="meal" [(ngModel)]="planForm.meal" />
+              </label>
+
+              <div class="form-actions">
+                <button type="button" class="btn-secondary" (click)="cancelEdit()">Vazgeç</button>
+                <button type="submit" class="btn-primary" [disabled]="pending()">Planı Kaydet</button>
+              </div>
+            </form>
+          }
+        </article>
+
+        <!-- SON 14 GÜN -->
+        <article class="card">
+          <div class="card-title">
+            <h3><hr-icon name="trendUp" [size]="18" /> Son 14 Gün</h3>
+            <small>Zamanında dönüş oranı</small>
+          </div>
+          @if (history().length === 0) {
+            <div class="empty small">Henüz geçmiş kayıt bulunmuyor.</div>
+          } @else {
+            <ul class="history">
+              @for (day of history(); track day.work_date) {
+                <li>
+                  <span class="h-date">{{ formatShortDate(day.work_date) }}</span>
+                  <div class="h-bar">
+                    <div
+                      [style.width.%]="day.compliance_rate"
+                      [class.warn]="day.compliance_rate < 100 && day.compliance_rate >= 70"
+                      [class.bad]="day.compliance_rate < 70"
+                    ></div>
+                  </div>
+                  <span class="h-val">%{{ day.compliance_rate }}</span>
+                </li>
+              }
+            </ul>
+          }
+        </article>
+      </aside>
+    </div>
+
+    <!-- ================= GÜN SONU RAPORU ================= -->
+    @if (showReport()) {
+      <div class="modal-backdrop" (click)="showReport.set(false)">
+        <div class="modal printable" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+          <header class="modal-head">
+            <div>
+              <span class="eyebrow">Gün Sonu Raporu</span>
+              <h2>{{ s.employee.full_name }}</h2>
+              <p>{{ headerDate() }} • Vardiya {{ s.plan.start_time }} – {{ s.plan.end_time }}</p>
+            </div>
+            <span class="status-badge" [class.bad]="s.usage.total_overtime_seconds > 0">
+              {{ s.usage.total_overtime_seconds > 0 ? 'Aşım var' : 'Kusursuz gün' }}
+            </span>
+          </header>
+
+          <div class="report-kpis">
+            <div><span>Alınan mola</span><strong>{{ s.usage.breaks_taken }}</strong></div>
+            <div><span>Toplam süre</span><strong>{{ formatDuration(s.usage.total_break_seconds) }}</strong></div>
+            <div [class.bad]="s.usage.total_overtime_seconds > 0">
+              <span>Toplam aşım</span>
+              <strong>{{ s.usage.total_overtime_seconds > 0 ? '+' + formatDuration(s.usage.total_overtime_seconds) : '0 sn' }}</strong>
+            </div>
+            <div><span>Uyum oranı</span><strong>%{{ s.usage.compliance_rate }}</strong></div>
+          </div>
+
+          @if (reportSessions().length === 0) {
+            <div class="empty small">Henüz tamamlanmış mola kaydı bulunmuyor.</div>
+          } @else {
+            <table class="report-table">
+              <thead>
+                <tr>
+                  <th>Mola</th>
+                  <th>Saat</th>
+                  <th>Plan</th>
+                  <th>Süre</th>
+                  <th>Aşım</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (item of reportSessions(); track item.id) {
+                  <tr [class.over]="item.overtime_seconds > 0">
+                    <td>{{ item.title }}</td>
+                    <td>{{ formatClock(item.started_at) }} – {{ formatClock(item.ended_at) }}</td>
+                    <td>{{ sessionDeviation(item) || '—' }}</td>
+                    <td>{{ formatDuration(item.elapsed_seconds) }}</td>
+                    <td>{{ item.overtime_seconds > 0 ? '+' + formatDuration(item.overtime_seconds) : '—' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+
+          <footer class="modal-foot">
+            <button type="button" class="btn-secondary" (click)="printReport()">
+              <hr-icon name="printer" [size]="16" /> Yazdır / PDF
+            </button>
+            <button type="button" class="btn-primary" (click)="showReport.set(false)">Kapat</button>
+          </footer>
+        </div>
+      </div>
+    }
+  }
+</section>

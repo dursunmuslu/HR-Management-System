@@ -87,6 +87,11 @@ export class MainLayoutComponent implements OnInit {
     return role === 'TAKIM_LIDERI' || role === 'TEAM_LEADER';
   }
 
+  get isLeaderOrManager(): boolean {
+    const role = String(this.currentUser?.role || '').toUpperCase();
+    return role === 'YONETICI' || role === 'TAKIM_LIDERI';
+  }
+
   get isEmployee(): boolean {
     const role = String(this.currentUser?.role || '').toUpperCase();
     return role === 'PERSONEL' || role === 'EMPLOYEE';

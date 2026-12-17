@@ -1,0 +1,140 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <span class="eyebrow">Performans & Gelişim</span>
+      <h1>Gelişim ve Hedeflerim</h1>
+      <p>Hedef altında kaldığınız konuları, güçlü yönlerinizi ve yöneticilerinizin geri bildirimlerini tek yerde görün.</p>
+    </div>
+    <button type="button" class="btn-secondary" (click)="load()">
+      <hr-icon name="refresh" [size]="16" /> Yenile
+    </button>
+  </header>
+
+  @if (loading()) {
+    <div class="kpi-grid">
+      @for (i of [1, 2, 3, 4, 5]; track i) { <div class="skeleton kpi-skel"></div> }
+    </div>
+    <div class="skeleton block-skel"></div>
+  } @else if (errorMessage()) {
+    <div class="card error-card">
+      <hr-icon name="alert" [size]="28" />
+      <strong>{{ errorMessage() }}</strong>
+      <button type="button" class="btn-secondary" (click)="load()">Tekrar dene</button>
+    </div>
+  } @else if (data()) {
+    @let d = data()!;
+    <!-- ÖZET BANDI -->
+    <div class="summary-banner" [class.good]="d.kpis.below_target_count === 0" [class.alert]="d.kpis.high_severity_count > 0">
+      <hr-icon [name]="d.kpis.below_target_count === 0 ? 'award' : 'target'" [size]="24" />
+      <div>
+        <strong>{{ headline() }}</strong>
+        <span>{{ d.employee.full_name }} • {{ d.employee.position }} • {{ d.employee.team_name }}</span>
+      </div>
+      @if (unreadNotes().length) {
+        <button type="button" class="unread-pill" (click)="scrollToNotes()">
+          <hr-icon name="bell" [size]="14" /> {{ unreadNotes().length }} okunmamış not
+        </button>
+      }
+    </div>
+
+    <!-- KPI -->
+    <div class="kpi-grid">
+      <div class="kpi" [class.danger]="d.kpis.below_target_count > 0" [class.success]="d.kpis.below_target_count === 0">
+        <span class="kpi-label"><hr-icon name="target" [size]="15" /> Hedef altı konu</span>
+        <span class="kpi-value">{{ d.kpis.below_target_count }}</span>
+        <span class="kpi-hint">{{ d.kpis.high_severity_count }} kritik</span>
+      </div>
+      <div class="kpi" [class.success]="(d.kpis.survey_on_target_rate ?? 0) >= 80">
+        <span class="kpi-label"><hr-icon name="trendUp" [size]="15" /> Anket hedef tutturma</span>
+        <span class="kpi-value">{{ d.kpis.survey_on_target_rate === null ? '—' : '%' + d.kpis.survey_on_target_rate }}</span>
+        <span class="kpi-hint">Son 3 dönem</span>
+      </div>
+      <div class="kpi" [class.success]="d.kpis.break_compliance_rate === 100" [class.warning]="d.kpis.break_compliance_rate < 100">
+        <span class="kpi-label"><hr-icon name="coffee" [size]="15" /> Mola uyumu</span>
+        <span class="kpi-value">%{{ d.kpis.break_compliance_rate }}</span>
+        <span class="kpi-hint">{{ d.kpis.break_overtime_minutes_30d }} dk aşım • 30 gün</span>
+      </div>
+      <div class="kpi" [class.warning]="d.kpis.missing_minutes_30d > 0">
+        <span class="kpi-label"><hr-icon name="clock" [size]="15" /> Puantaj eksiği</span>
+        <span class="kpi-value">{{ d.kpis.missing_minutes_30d > 0 ? formatMinutes(d.kpis.missing_minutes_30d) : '0 dk' }}</span>
+        <span class="kpi-hint">Son 30 gün</span>
+      </div>
+      <div class="kpi" [class.primary]="d.kpis.unacknowledged_notes > 0">
+        <span class="kpi-label"><hr-icon name="message" [size]="15" /> Yönetici notu</span>
+        <span class="kpi-value">{{ d.kpis.total_notes }}</span>
+        <span class="kpi-hint">{{ d.kpis.unacknowledged_notes }} okunmamış</span>
+      </div>
+    </div>
+
+    <div class="layout">
+      <div class="main-col">
+        <!-- HEDEF ALTI / GÜÇLÜ YÖNLER -->
+        <article class="card">
+          <div class="card-title">
+            <h3><hr-icon name="target" [size]="18" /> Odak Alanlarım</h3>
+            <div class="segmented">
+              <button type="button" [class.active]="tab() === 'focus'" (click)="tab.set('focus')">
+                Hedef altı <span>{{ d.focus_areas.length }}</span>
+              </button>
+              <button type="button" [class.active]="tab() === 'strengths'" (click)="tab.set('strengths')">
+                Güçlü yönler <span>{{ d.strengths.length }}</span>
+              </button>
+            </div>
+          </div>
+
+          @if (tab() === 'focus') {
+            <hr-focus-list
+              [items]="d.focus_areas"
+              [variant]="'focus'"
+              emptyTitle="Hedef altında konu bulunmuyor"
+              emptyText="Anket, puantaj, mola ve değerlendirme alanlarının tamamında hedefleri karşılıyorsunuz."
+            />
+          } @else {
+            <hr-focus-list
+              [items]="d.strengths"
+              [variant]="'strength'"
+              emptyTitle="Henüz hedefi aşılan bir ölçüm yok"
+              emptyText="Hedefi karşıladığınız anket ve değerlendirmeler burada listelenir."
+            />
+          }
+        </article>
+
+        <!-- YÖNETİCİ NOTLARI -->
+        <article class="card" id="notes">
+          <div class="card-title">
+            <h3><hr-icon name="message" [size]="18" /> Yönetici Notları</h3>
+            <small>Okuduğunuz notları onaylayın; isterseniz yanıt bırakın.</small>
+          </div>
+          <hr-note-timeline
+            [notes]="d.notes"
+            [viewer]="'EMPLOYEE'"
+            [busyId]="busyNoteId()"
+            (acknowledge)="onAcknowledge($event)"
+          />
+        </article>
+      </div>
+
+      <aside class="side-col">
+        <article class="card">
+          <div class="card-title">
+            <h3><hr-icon name="activity" [size]="18" /> Anket Trendi</h3>
+            <small>Dönem ortalaması</small>
+          </div>
+          <hr-survey-trend [points]="d.survey_trend" />
+        </article>
+
+        <article class="card tips">
+          <div class="card-title">
+            <h3><hr-icon name="shield" [size]="18" /> Nasıl hesaplanır?</h3>
+          </div>
+          <ul>
+            <li><strong>Anket / KPI:</strong> Son 3 dönemde gerçekleşen puanın hedefin altında kaldığı ölçümler.</li>
+            <li><strong>Puantaj:</strong> Son 30 günde beklenen sürenin altında kalan login süreleri.</li>
+            <li><strong>Mola disiplini:</strong> Son 30 günde izin verilen süreyi aşan molalar.</li>
+            <li><strong>Değerlendirme:</strong> %70 geçme notunun altında kalan quiz sonuçları.</li>
+          </ul>
+        </article>
+      </aside>
+    </div>
+  }
+</section>

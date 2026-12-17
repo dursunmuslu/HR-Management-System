@@ -18,6 +18,9 @@ class Settings(BaseSettings):
 
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
 
+    # Vardiya / mola planlarının yorumlandığı şirket saat dilimi
+    APP_TIMEZONE: str = "Europe/Istanbul"
+
     model_config = SettingsConfigDict(
         env_file=".env",
         case_sensitive=True

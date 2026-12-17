@@ -1,0 +1,244 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <span class="eyebrow">Performans & Koçluk</span>
+      <h1>Ekip Performansı</h1>
+      <p>Hedef altında kalan personeli önceliklendirin, gelişim alanlarını inceleyin ve koçluk notu bırakın.</p>
+    </div>
+    <button type="button" class="btn-secondary" (click)="loadOverview()">
+      <hr-icon name="refresh" [size]="16" /> Yenile
+    </button>
+  </header>
+
+  @if (loading()) {
+    <div class="kpi-grid">
+      @for (i of [1, 2, 3, 4, 5]; track i) { <div class="skeleton kpi-skel"></div> }
+    </div>
+    <div class="skeleton block-skel"></div>
+  } @else if (errorMessage()) {
+    <div class="card error-card">
+      <hr-icon name="alert" [size]="28" />
+      <strong>{{ errorMessage() }}</strong>
+      <button type="button" class="btn-secondary" (click)="loadOverview()">Tekrar dene</button>
+    </div>
+  } @else if (overview()) {
+    @let o = overview()!;
+    <div class="kpi-grid">
+      <div class="kpi">
+        <span class="kpi-label"><hr-icon name="users" [size]="15" /> Ekip</span>
+        <span class="kpi-value">{{ o.summary.employees }}</span>
+        <span class="kpi-hint">Takip edilen personel</span>
+      </div>
+      <div class="kpi" [class.warning]="o.summary.employees_below_target > 0">
+        <span class="kpi-label"><hr-icon name="target" [size]="15" /> Hedef altında</span>
+        <span class="kpi-value">{{ o.summary.employees_below_target }}</span>
+        <span class="kpi-hint">En az bir konuda</span>
+      </div>
+      <div class="kpi" [class.danger]="o.summary.high_severity_items > 0">
+        <span class="kpi-label"><hr-icon name="alert" [size]="15" /> Kritik konu</span>
+        <span class="kpi-value">{{ o.summary.high_severity_items }}</span>
+        <span class="kpi-hint">Öncelikli müdahale</span>
+      </div>
+      <div class="kpi" [class.danger]="o.summary.without_feedback > 0">
+        <span class="kpi-label"><hr-icon name="message" [size]="15" /> Geri bildirim bekleyen</span>
+        <span class="kpi-value">{{ o.summary.without_feedback }}</span>
+        <span class="kpi-hint">Hedef altı ama hiç not yok</span>
+      </div>
+      <div class="kpi" [class.primary]="o.summary.notes_awaiting_ack > 0">
+        <span class="kpi-label"><hr-icon name="bell" [size]="15" /> Okunmamış not</span>
+        <span class="kpi-value">{{ o.summary.notes_awaiting_ack }}</span>
+        <span class="kpi-hint">Personel onayı bekliyor</span>
+      </div>
+    </div>
+
+    <div class="workspace">
+      <!-- ================= PERSONEL LİSTESİ ================= -->
+      <aside class="card roster">
+        <div class="roster-tools">
+          <label class="search">
+            <hr-icon name="search" [size]="16" />
+            <input type="search" placeholder="Personel ara" [ngModel]="search()" (ngModelChange)="search.set($event)" />
+          </label>
+          <label class="toggle">
+            <input type="checkbox" [ngModel]="onlyBelowTarget()" (ngModelChange)="onlyBelowTarget.set($event)" />
+            <span>Yalnızca hedef altı</span>
+          </label>
+        </div>
+
+        @if (rows().length === 0) {
+          <div class="empty small">Eşleşen personel bulunamadı.</div>
+        } @else {
+          <ul class="roster-list">
+            @for (row of rows(); track row.id) {
+              <li>
+                <button type="button" [class.active]="selectedId() === row.id" (click)="select(row.id)">
+                  <span class="avatar" [class]="'avatar sev-' + rowSeverity(row)">{{ initials(row.full_name) }}</span>
+                  <div class="r-main">
+                    <strong>{{ row.full_name }}</strong>
+                    <small>{{ row.team_name }} • {{ row.position }}</small>
+                    @if (row.top_focus.length) {
+                      <div class="r-tags">
+                        @for (f of row.top_focus; track f.title + f.period) {
+                          <span [class]="'tag t-' + (f.severity || 'LOW')">{{ areaLabels[f.area] }}</span>
+                        }
+                      </div>
+                    }
+                  </div>
+                  <div class="r-side">
+                    @if (row.kpis.below_target_count > 0) {
+                      <span class="count" [class.high]="row.kpis.high_severity_count > 0">{{ row.kpis.below_target_count }}</span>
+                    } @else {
+                      <span class="ok"><hr-icon name="check" [size]="14" /></span>
+                    }
+                    @if (row.kpis.unacknowledged_notes > 0) {
+                      <small class="unread">{{ row.kpis.unacknowledged_notes }} okunmadı</small>
+                    }
+                  </div>
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      </aside>
+
+      <!-- ================= DETAY ================= -->
+      <div class="detail">
+        @if (detailLoading()) {
+          <div class="skeleton block-skel"></div>
+        } @else if (detail()) {
+    @let d = detail()!;
+          <article class="card profile">
+            <div class="profile-head">
+              <span class="big-avatar">{{ initials(d.employee.full_name) }}</span>
+              <div>
+                <h2>{{ d.employee.full_name }}</h2>
+                <span>{{ d.employee.position }} • {{ d.employee.team_name }} • Sicil {{ d.employee.employee_number }}</span>
+              </div>
+            </div>
+            <div class="profile-kpis">
+              <div [class.bad]="d.kpis.below_target_count > 0">
+                <span>Hedef altı</span><strong>{{ d.kpis.below_target_count }}</strong>
+              </div>
+              <div>
+                <span>Anket hedef</span>
+                <strong>{{ d.kpis.survey_on_target_rate === null ? '—' : '%' + d.kpis.survey_on_target_rate }}</strong>
+              </div>
+              <div [class.bad]="d.kpis.break_compliance_rate < 100">
+                <span>Mola uyumu</span><strong>%{{ d.kpis.break_compliance_rate }}</strong>
+              </div>
+              <div [class.bad]="d.kpis.missing_minutes_30d > 0">
+                <span>Puantaj eksiği</span>
+                <strong>{{ d.kpis.missing_minutes_30d > 0 ? formatMinutes(d.kpis.missing_minutes_30d) : '0 dk' }}</strong>
+              </div>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-title">
+              <h3><hr-icon name="target" [size]="18" /> Hedef Altında Olduğu Konular</h3>
+              <small>Her konu için doğrudan not bırakabilirsiniz</small>
+            </div>
+            <hr-focus-list
+              [items]="d.focus_areas"
+              [variant]="'focus'"
+              [allowNote]="true"
+              emptyTitle="Hedef altında konu yok"
+              emptyText="Bu personel ölçülen tüm alanlarda hedefleri karşılıyor. Bir takdir notu bırakmayı düşünebilirsiniz."
+              (noteRequested)="prefillFromFocus($event)"
+            />
+          </article>
+
+          <div class="split">
+            <article class="card composer" id="composer">
+              <div class="card-title">
+                <h3><hr-icon name="edit" [size]="18" /> Not Bırak</h3>
+              </div>
+
+              <div class="templates">
+                @for (t of templates; track t.label) {
+                  <button type="button" (click)="applyTemplate(t)">{{ t.label }}</button>
+                }
+              </div>
+
+              <form (ngSubmit)="saveNote()">
+                <div class="row">
+                  <label>
+                    <span>Kategori</span>
+                    <select name="category" [(ngModel)]="draft.category">
+                      @for (c of categories; track c) {
+                        <option [value]="c">{{ categoryLabels[c] }}</option>
+                      }
+                    </select>
+                  </label>
+                  <label>
+                    <span>Öncelik</span>
+                    <select name="priority" [(ngModel)]="draft.priority">
+                      @for (p of priorities; track p) {
+                        <option [value]="p">{{ priorityLabels[p] }}</option>
+                      }
+                    </select>
+                  </label>
+                </div>
+
+                <label>
+                  <span>İlgili ölçüm (isteğe bağlı)</span>
+                  <input type="text" name="metric" maxlength="150" placeholder="ör. CSAT • 2026-11" [(ngModel)]="draft.related_metric" />
+                </label>
+
+                <label>
+                  <span>Not</span>
+                  <textarea
+                    name="content"
+                    rows="5"
+                    maxlength="2000"
+                    placeholder="Personelin göreceği geri bildirim ve beklentinizi yazın…"
+                    [(ngModel)]="draft.content"
+                  ></textarea>
+                  <small class="counter">{{ draft.content.length }}/2000</small>
+                </label>
+
+                @if (composerError()) {
+                  <div class="alert danger"><hr-icon name="alert" [size]="15" /> {{ composerError() }}</div>
+                }
+                @if (composerSuccess()) {
+                  <div class="alert success"><hr-icon name="checkCircle" [size]="15" /> {{ composerSuccess() }}</div>
+                }
+
+                <button type="submit" class="btn-primary" [disabled]="saving() || draft.content.trim().length < 3">
+                  <hr-icon name="message" [size]="16" /> {{ saving() ? 'Gönderiliyor…' : 'Notu Gönder' }}
+                </button>
+              </form>
+            </article>
+
+            <article class="card">
+              <div class="card-title">
+                <h3><hr-icon name="activity" [size]="18" /> Anket Trendi</h3>
+              </div>
+              <hr-survey-trend [points]="d.survey_trend" />
+            </article>
+          </div>
+
+          <article class="card">
+            <div class="card-title">
+              <h3><hr-icon name="message" [size]="18" /> Not Geçmişi</h3>
+              <small>{{ d.kpis.total_notes }} not • {{ d.kpis.unacknowledged_notes }} okunmadı</small>
+            </div>
+            <hr-note-timeline
+              [notes]="d.notes"
+              [viewer]="'MANAGER'"
+              [currentUserId]="currentUserId()"
+              [isCompanyManager]="isCompanyManager()"
+              (remove)="deleteNote($event)"
+            />
+          </article>
+        } @else {
+          <div class="card empty">
+            <hr-icon name="users" [size]="30" />
+            <strong>Bir personel seçin</strong>
+            <span>Soldaki listeden bir personel seçerek gelişim profilini görüntüleyin.</span>
+          </div>
+        }
+      </div>
+    </div>
+  }
+</section>

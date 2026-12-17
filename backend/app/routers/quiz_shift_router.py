@@ -39,6 +39,8 @@ class ShiftSaveSchema(BaseModel):
     lunch_break: str = "12:30 - 13:00"
     break_2: str = "15:00 - 15:15"
     break_3: str = "16:45 - 17:00"
+    break_4: Optional[str] = None
+    short_break_quota: Optional[int] = None
 
 
 # ================= QUIZ ENDPOINTS =================
@@ -252,6 +254,20 @@ def submit_quiz(
 
 # ================= SHIFT & BREAK ENDPOINTS =================
 
+def _apply_break_settings(shift: ShiftSchedule, data: ShiftSaveSchema) -> None:
+    """Yöneticinin elle girdiği kişisel plan kilitlenir; şirket geneli şablon kilitlenmez."""
+    if data.break_4 is not None:
+        shift.break_4 = data.break_4 or None
+    if data.short_break_quota is not None:
+        shift.short_break_quota = max(1, min(4, data.short_break_quota))
+    if data.employee_id is not None:
+        shift.plan_source = "MANAGER"
+        shift.is_locked = True
+    else:
+        shift.plan_source = "MANUAL"
+        shift.is_locked = False
+
+
 @router.post("/shifts")
 def save_company_shift(
     data: ShiftSaveSchema,
@@ -294,6 +310,7 @@ def save_company_shift(
             break_3=data.break_3,
         )
         db.add(shift)
+        _apply_break_settings(shift, data)
     else:
         shift.start_time = data.start_time
         shift.end_time = data.end_time
@@ -301,6 +318,7 @@ def save_company_shift(
         shift.lunch_break = data.lunch_break
         shift.break_2 = data.break_2
         shift.break_3 = data.break_3
+        _apply_break_settings(shift, data)
 
     db.commit()
     db.refresh(shift)
@@ -405,6 +423,9 @@ def get_daily_shifts_list(
             "lunch_break": active_shift.lunch_break if active_shift else "12:30 - 13:00",
             "break_2": active_shift.break_2 if active_shift else "15:00 - 15:15",
             "break_3": active_shift.break_3 if active_shift else "16:45 - 17:00",
+            "break_4": getattr(active_shift, "break_4", None) if active_shift else None,
+            "short_break_quota": getattr(active_shift, "short_break_quota", 3) if active_shift else 3,
+            "plan_source": (active_shift.plan_source if shift else "COMPANY_DEFAULT") if active_shift else "SYSTEM_DEFAULT",
         })
 
     return results
