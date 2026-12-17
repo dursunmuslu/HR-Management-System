@@ -1,0 +1,106 @@
+@use '../../../shared/styles/hr-ui' as ui;
+
+:host { display: block; }
+* { box-sizing: border-box; }
+
+.page { @include ui.page; }
+.page-header { @include ui.page-header; }
+.card { @include ui.card; padding: 20px; }
+.card-title { @include ui.card-title; flex-wrap: wrap; }
+.btn-secondary { @include ui.btn-secondary; }
+.kpi-grid { @include ui.kpi-grid(180px); }
+.kpi { @include ui.kpi; }
+.skeleton { @include ui.skeleton; }
+.kpi-skel { height: 104px; }
+.block-skel { height: 380px; }
+
+.error-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 36px;
+  color: ui.$danger;
+  strong { color: ui.$ink; }
+}
+
+.summary-banner {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 20px;
+  border: 1px solid #bfdbfe;
+  border-radius: ui.$radius-lg;
+  background: linear-gradient(90deg, ui.$primary-soft, ui.$surface);
+  color: ui.$primary;
+  flex-wrap: wrap;
+
+  > div { flex: 1; min-width: 220px; }
+  strong { display: block; color: ui.$ink; font-size: 15px; }
+  span { color: ui.$muted; font-size: 13px; }
+
+  &.good { border-color: #a7f3d0; background: linear-gradient(90deg, ui.$success-soft, ui.$surface); color: ui.$success; }
+  &.alert { border-color: #fecaca; background: linear-gradient(90deg, ui.$danger-soft, ui.$surface); color: ui.$danger; }
+
+  .unread-pill {
+    @include ui.badge(#fff, ui.$primary);
+    padding: 7px 12px;
+    font-size: 12.5px;
+    border: 0;
+    cursor: pointer;
+    font-family: inherit;
+  }
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(280px, 1fr);
+  gap: 20px;
+  align-items: start;
+  @media (max-width: 1080px) { grid-template-columns: 1fr; }
+}
+
+.main-col,
+.side-col { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+
+.segmented {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background: ui.$line-soft;
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: ui.$muted;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+
+    span { padding: 0 6px; border-radius: 999px; background: rgba(15, 23, 42, 0.06); font-size: 11.5px; }
+    &.active { background: ui.$surface; color: ui.$ink; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08); }
+  }
+}
+
+.tips ul {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: ui.$text;
+  font-size: 13px;
+  line-height: 1.5;
+
+  li { padding-left: 12px; border-left: 3px solid ui.$line; }
+  strong { color: ui.$ink-2; }
+}

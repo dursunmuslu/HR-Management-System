@@ -1,0 +1,258 @@
+@use '../../../shared/styles/hr-ui' as ui;
+
+:host { display: block; }
+* { box-sizing: border-box; }
+
+.page { @include ui.page; }
+.page-header { @include ui.page-header; }
+.card { @include ui.card; padding: 20px; }
+.card-title { @include ui.card-title; flex-wrap: wrap; }
+.btn-primary { @include ui.btn-primary; }
+.btn-secondary { @include ui.btn-secondary; }
+.kpi-grid { @include ui.kpi-grid(180px); }
+.kpi { @include ui.kpi; }
+.skeleton { @include ui.skeleton; }
+.kpi-skel { height: 104px; }
+.block-skel { height: 420px; }
+.empty { @include ui.empty-state; &.small { padding: 18px; } }
+
+.error-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 36px;
+  color: ui.$danger;
+  strong { color: ui.$ink; }
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: 340px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+
+  @media (max-width: 1080px) { grid-template-columns: 1fr; }
+}
+
+/* ---------------- roster ---------------- */
+.roster {
+  position: sticky;
+  top: 16px;
+  padding: 0;
+  overflow: hidden;
+
+  @media (max-width: 1080px) { position: static; }
+}
+
+.roster-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-bottom: 1px solid ui.$line;
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid ui.$line;
+  border-radius: ui.$radius-sm;
+  color: ui.$subtle;
+
+  input { flex: 1; border: 0; outline: none; background: transparent; color: ui.$ink; font: inherit; font-size: 13.5px; }
+}
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: ui.$text;
+  font-size: 13px;
+  cursor: pointer;
+  input { accent-color: ui.$primary; width: 16px; height: 16px; }
+}
+
+.roster-list {
+  max-height: calc(100vh - 260px);
+  min-height: 200px;
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+  list-style: none;
+
+  button {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    width: 100%;
+    padding: 10px;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    background: transparent;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+
+    &:hover { background: ui.$soft; }
+    &.active { border-color: #bfdbfe; background: ui.$primary-soft; }
+  }
+
+  .avatar {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+    font-size: 13px;
+    font-weight: 800;
+    flex-shrink: 0;
+    &.sev-HIGH { background: ui.$danger-soft; color: ui.$danger; }
+    &.sev-MEDIUM { background: ui.$warning-soft; color: ui.$warning; }
+    &.sev-OK { background: ui.$success-soft; color: ui.$success; }
+  }
+
+  .r-main {
+    flex: 1;
+    min-width: 0;
+    strong { display: block; color: ui.$ink; font-size: 14px; }
+    small { display: block; color: ui.$muted; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  }
+
+  .r-tags { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 6px; }
+  .tag {
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 750;
+    &.t-HIGH { background: ui.$danger-soft; color: ui.$danger; }
+    &.t-MEDIUM { background: ui.$warning-soft; color: ui.$warning; }
+    &.t-LOW { background: ui.$primary-soft; color: ui.$primary; }
+  }
+
+  .r-side {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+  }
+
+  .count {
+    display: grid;
+    place-items: center;
+    min-width: 24px;
+    height: 24px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: ui.$warning-soft;
+    color: ui.$warning;
+    font-size: 12px;
+    font-weight: 800;
+    &.high { background: ui.$danger; color: #fff; }
+  }
+
+  .ok { color: ui.$success; }
+  .unread { color: ui.$primary; font-size: 10.5px; font-weight: 700; white-space: nowrap; }
+}
+
+/* ---------------- detail ---------------- */
+.detail { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+
+.profile {
+  background:
+    radial-gradient(circle at 100% 0%, rgba(37, 99, 235, 0.08), transparent 45%),
+    ui.$surface;
+
+  .profile-head {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+
+    h2 { margin: 0; color: ui.$ink; font-size: 20px; font-weight: 800; }
+    span { color: ui.$muted; font-size: 13px; }
+  }
+
+  .big-avatar {
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    border-radius: 15px;
+    background: ui.$ink;
+    color: #fff;
+    font-size: 17px;
+    font-weight: 800;
+  }
+
+  .profile-kpis {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-top: 16px;
+
+    @media (max-width: 640px) { grid-template-columns: 1fr 1fr; }
+
+    > div {
+      padding: 10px 12px;
+      border: 1px solid ui.$line;
+      border-radius: ui.$radius-sm;
+      background: ui.$surface;
+      span { display: block; color: ui.$muted; font-size: 11.5px; }
+      strong { color: ui.$ink; font-size: 18px; }
+      &.bad strong { color: ui.$danger; }
+    }
+  }
+}
+
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+  @media (max-width: 860px) { grid-template-columns: 1fr; }
+}
+
+.composer {
+  .templates {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+
+    button {
+      padding: 6px 10px;
+      border: 1px dashed #cbd5e1;
+      border-radius: 999px;
+      background: ui.$soft;
+      color: ui.$text;
+      font: inherit;
+      font-size: 12px;
+      font-weight: 650;
+      cursor: pointer;
+      &:hover { border-color: ui.$primary; color: ui.$primary; background: ui.$primary-soft; }
+    }
+  }
+
+  form { display: flex; flex-direction: column; gap: 12px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  label { position: relative; display: flex; flex-direction: column; gap: 5px; }
+  label > span { color: ui.$muted; font-size: 12px; font-weight: 700; }
+  input, select { @include ui.input; }
+  textarea { @include ui.input; height: auto; padding: 10px 12px; resize: vertical; line-height: 1.5; }
+  .counter { align-self: flex-end; color: ui.$subtle; font-size: 11px; }
+  .btn-primary { align-self: flex-end; }
+}
+
+.alert {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: ui.$radius-sm;
+  font-size: 13px;
+  &.danger { background: ui.$danger-soft; color: #991b1b; }
+  &.success { background: ui.$success-soft; color: #065f46; }
+}

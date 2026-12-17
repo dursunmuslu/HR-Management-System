@@ -17,6 +17,8 @@ from app.models.user import User
 from app.models.quiz_and_shift import Quiz, QuizSubmission, ShiftSchedule
 from app.models.announcement import Announcement
 from app.models.attendance_timesheet import AttendanceTimesheet, PerformanceSurveyScore
+from app.models.break_session import BreakSession
+from app.models.employee_note import EmployeeNote
 
 from app.security.password import hash_password
 from app.security.user_role import UserRole
@@ -33,13 +35,16 @@ from app.routers.quiz_shift_router import router as quiz_shift_router
 from app.routers.excel_upload_router import router as excel_upload_router
 from app.routers.announcement_router import router as announcement_router
 from app.routers.timesheet_router import router as timesheet_router
+from app.routers.break_router import router as break_router
+from app.routers.performance_router import router as performance_router
 
 
 def init_db():
     try:
         with engine.connect() as connection:
             with connection.begin():
-                connection.execute(text("DROP TABLE IF EXISTS teams CASCADE;"))
+                # NOT: Önceki sürümde burada "DROP TABLE IF EXISTS teams CASCADE" vardı;
+                # her yeniden başlatmada takımları sildiği için kaldırıldı.
                 # Mevcut şirket tablosuna eksik modül kolonlarını güvenli şekilde ekle
                 connection.execute(text("ALTER TABLE companies ADD COLUMN IF NOT EXISTS is_announcements_enabled BOOLEAN DEFAULT TRUE;"))
                 connection.execute(text("ALTER TABLE companies ADD COLUMN IF NOT EXISTS is_quizzes_enabled BOOLEAN DEFAULT TRUE;"))
@@ -48,6 +53,22 @@ def init_db():
                 connection.execute(text("ALTER TABLE companies ADD COLUMN IF NOT EXISTS is_timesheets_enabled BOOLEAN DEFAULT TRUE;"))
     except Exception as e:
         print(f"Tablo guncelleme/temizleme notu: {e}")
+
+    # Mola takip modülü alanları ayrı transaction'da eklenir; tablo henüz yoksa
+    # create_all aşağıda tüm kolonlarla oluşturur.
+    try:
+        with engine.connect() as connection:
+            with connection.begin():
+                # Mola takip modülü: vardiya planına mola hakkı ve plan kaynağı alanları
+                connection.execute(text("ALTER TABLE shift_schedules ADD COLUMN IF NOT EXISTS break_4 VARCHAR(20);"))
+                connection.execute(text("ALTER TABLE shift_schedules ADD COLUMN IF NOT EXISTS short_break_quota INTEGER NOT NULL DEFAULT 3;"))
+                connection.execute(text("ALTER TABLE shift_schedules ADD COLUMN IF NOT EXISTS short_break_minutes INTEGER NOT NULL DEFAULT 15;"))
+                connection.execute(text("ALTER TABLE shift_schedules ADD COLUMN IF NOT EXISTS meal_break_minutes INTEGER NOT NULL DEFAULT 30;"))
+                connection.execute(text("ALTER TABLE shift_schedules ADD COLUMN IF NOT EXISTS plan_source VARCHAR(20) NOT NULL DEFAULT 'MANUAL';"))
+                connection.execute(text("ALTER TABLE shift_schedules ADD COLUMN IF NOT EXISTS is_locked BOOLEAN NOT NULL DEFAULT FALSE;"))
+                connection.execute(text("ALTER TABLE shift_schedules ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ;"))
+    except Exception as e:
+        print(f"Mola modulu kolon notu: {e}")
 
     Base.metadata.create_all(bind=engine)
 
@@ -162,6 +183,8 @@ app.include_router(quiz_shift_router)
 app.include_router(excel_upload_router)
 app.include_router(announcement_router)
 app.include_router(timesheet_router)
+app.include_router(break_router)
+app.include_router(performance_router)
 
 
 # ============================================================

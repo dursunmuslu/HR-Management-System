@@ -345,3 +345,28 @@ def require_company_user(
         )
 
     return current_user
+
+def require_leader_or_manager(
+    current_user: User = Depends(
+        require_company_user
+    ),
+) -> User:
+    """
+    Şirket içi ekip yönetimi ekranları için:
+    yalnızca Şirket Yöneticisi veya Takım Lideri.
+    (Platform sahibi şirket verisine bu uçlardan erişemez.)
+    """
+
+    if current_user.role not in {
+        UserRole.YONETICI.value,
+        UserRole.TAKIM_LIDERI.value,
+    }:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=(
+                "Team leader or company manager "
+                "authorization is required."
+            ),
+        )
+
+    return current_user

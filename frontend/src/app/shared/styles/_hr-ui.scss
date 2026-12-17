@@ -1,0 +1,262 @@
+// =====================================================================
+//  HR UI – Mola & Performans modülleri için ortak tasarım dili
+//  Kullanım (component scss):  @use '../../../shared/styles/hr-ui' as ui;
+// =====================================================================
+
+$ink: #0f172a;
+$ink-2: #1e293b;
+$text: #334155;
+$muted: #64748b;
+$subtle: #94a3b8;
+$line: #e2e8f0;
+$line-soft: #eef2f7;
+$surface: #ffffff;
+$canvas: #f4f7fb;
+$soft: #f8fafc;
+
+$primary: #2563eb;
+$primary-ink: #1d4ed8;
+$primary-soft: #eff6ff;
+$success: #059669;
+$success-soft: #ecfdf5;
+$warning: #d97706;
+$warning-soft: #fffbeb;
+$danger: #dc2626;
+$danger-soft: #fef2f2;
+$meal: #ea580c;
+$meal-soft: #fff7ed;
+$violet: #7c3aed;
+$violet-soft: #f5f3ff;
+
+$radius-lg: 18px;
+$radius: 14px;
+$radius-sm: 10px;
+$shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.05);
+$shadow-lift: 0 12px 32px rgba(15, 23, 42, 0.1);
+
+@mixin page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  color: $text;
+  font-feature-settings: 'tnum' 1;
+}
+
+@mixin page-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding-bottom: 4px;
+
+  .eyebrow {
+    display: inline-block;
+    margin-bottom: 6px;
+    color: $primary;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  h1 {
+    margin: 0;
+    color: $ink;
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
+  p {
+    margin: 6px 0 0;
+    color: $muted;
+    font-size: 14px;
+    max-width: 640px;
+  }
+}
+
+@mixin card {
+  background: $surface;
+  border: 1px solid $line;
+  border-radius: $radius-lg;
+  box-shadow: $shadow;
+}
+
+@mixin card-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+
+  h3 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    color: $ink;
+    font-size: 15px;
+    font-weight: 750;
+  }
+
+  small {
+    color: $muted;
+    font-size: 12px;
+  }
+}
+
+@mixin kpi-grid($min: 170px) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax($min, 1fr));
+  gap: 14px;
+}
+
+@mixin kpi {
+  @include card;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+
+  .kpi-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: $muted;
+    font-size: 12px;
+    font-weight: 650;
+  }
+
+  .kpi-value {
+    color: $ink;
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+  }
+
+  .kpi-hint {
+    color: $subtle;
+    font-size: 12px;
+  }
+
+  &.danger .kpi-value { color: $danger; }
+  &.success .kpi-value { color: $success; }
+  &.warning .kpi-value { color: $warning; }
+  &.primary .kpi-value { color: $primary; }
+}
+
+@mixin button-base {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: $radius-sm;
+  font-size: 14px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+  white-space: nowrap;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+@mixin btn-primary {
+  @include button-base;
+  background: $primary;
+  color: #fff;
+  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.25);
+
+  &:hover:not(:disabled) { background: $primary-ink; }
+}
+
+@mixin btn-secondary {
+  @include button-base;
+  background: $surface;
+  color: $ink-2;
+  border-color: $line;
+
+  &:hover:not(:disabled) { border-color: #cbd5e1; background: $soft; }
+}
+
+@mixin btn-danger {
+  @include button-base;
+  background: $danger;
+  color: #fff;
+  &:hover:not(:disabled) { background: #b91c1c; }
+}
+
+@mixin badge($fg, $bg) {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  color: $fg;
+  background: $bg;
+  font-size: 11.5px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+@mixin input {
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid $line;
+  border-radius: $radius-sm;
+  background: $surface;
+  color: $ink;
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+  &:focus {
+    border-color: $primary;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  }
+}
+
+@mixin empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 32px 16px;
+  color: $muted;
+  text-align: center;
+  font-size: 14px;
+
+  hr-icon { color: $subtle; }
+  strong { color: $ink-2; }
+}
+
+@mixin severity-stripe {
+  &.sev-HIGH { --sev: #{$danger}; --sev-soft: #{$danger-soft}; }
+  &.sev-MEDIUM { --sev: #{$warning}; --sev-soft: #{$warning-soft}; }
+  &.sev-LOW { --sev: #{$primary}; --sev-soft: #{$primary-soft}; }
+}
+
+@mixin skeleton {
+  background: linear-gradient(90deg, #eef2f7 25%, #f8fafc 50%, #eef2f7 75%);
+  background-size: 200% 100%;
+  animation: hr-shimmer 1.2s infinite linear;
+  border-radius: $radius;
+}
+
+@keyframes hr-shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}

@@ -1,0 +1,315 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <span class="eyebrow">Operasyon Merkezi</span>
+      <h1>Ekip Mola Monitörü</h1>
+      <p>Ekibinizin anlık mola durumunu, süre aşımlarını ve günlük mola planı uyumunu canlı izleyin.</p>
+    </div>
+
+    <div class="header-actions">
+      <label class="date-input">
+        <hr-icon name="calendar" [size]="16" />
+        <input type="date" [ngModel]="selectedDate()" (ngModelChange)="onDateChange($event)" />
+      </label>
+      <button type="button" class="btn-secondary" (click)="load(true)" [disabled]="refreshing()">
+        <hr-icon name="refresh" [size]="16" [class.spin]="refreshing()" />
+        Yenile
+      </button>
+      <button type="button" class="btn-primary" (click)="toggleImport()">
+        <hr-icon name="upload" [size]="16" />
+        Günlük Planı Yükle
+      </button>
+    </div>
+  </header>
+
+  <div class="live-strip">
+    @if (isToday()) {
+      <span class="live"><i></i> Canlı</span>
+    } @else {
+      <span class="history-tag">Geçmiş gün görünümü</span>
+    }
+    <span>{{ dateLabel() }}</span>
+    @if (lastUpdated(); as t) {
+      <span class="muted">Son güncelleme {{ t | date: 'HH:mm:ss' }}</span>
+    }
+  </div>
+
+  <!-- ================= SABAH EXCEL'İ ================= -->
+  @if (importOpen()) {
+    <article class="card import-card">
+      <div class="import-head">
+        <div>
+          <h3><hr-icon name="file" [size]="18" /> Sabah Mola Planı Aktarımı</h3>
+          <p>
+            Excel'deki her satır ilgili personelin o günkü vardiya saatlerini, kısa mola hakkını, planlı mola
+            saatlerini ve yemek saatini otomatik olarak ayarlar. Yüklenen planlar personel tarafından değiştirilemez.
+          </p>
+        </div>
+        <button type="button" class="icon-btn" aria-label="Kapat" (click)="toggleImport()">
+          <hr-icon name="x" [size]="18" />
+        </button>
+      </div>
+
+      <ol class="steps">
+        <li>
+          <span class="step-no">1</span>
+          <div>
+            <strong>Şablonu indirin</strong>
+            <small>Ekibiniz ve seçili tarih önceden doldurulmuş gelir.</small>
+          </div>
+          <button type="button" class="btn-secondary sm" (click)="downloadTemplate()">
+            <hr-icon name="download" [size]="15" /> Şablon (.xlsx)
+          </button>
+        </li>
+        <li>
+          <span class="step-no">2</span>
+          <div>
+            <strong>Saatleri doldurun</strong>
+            <small>baslangic, bitis, mola_hakki (1–4), mola_1…mola_4, yemek</small>
+          </div>
+        </li>
+        <li>
+          <span class="step-no">3</span>
+          <div>
+            <strong>Dosyayı yükleyin</strong>
+            <small>Personel tc_no veya sicil_no ile eşleştirilir.</small>
+          </div>
+        </li>
+      </ol>
+
+      <label
+        class="dropzone"
+        [class.over]="dragOver()"
+        [class.has-file]="selectedFile()"
+        (dragover)="onDragOver($event)"
+        (dragleave)="dragOver.set(false)"
+        (drop)="onDrop($event)"
+      >
+        <input type="file" accept=".xlsx,.xls,.csv" (change)="onFileInput($event)" hidden />
+        <hr-icon name="upload" [size]="26" />
+        @if (selectedFile(); as f) {
+          <strong>{{ f.name }}</strong>
+          <small>{{ (f.size / 1024) | number: '1.0-0' }} KB • değiştirmek için tıklayın</small>
+        } @else {
+          <strong>Dosyayı buraya bırakın veya seçmek için tıklayın</strong>
+          <small>.xlsx, .xls veya .csv • en fazla 5 MB</small>
+        }
+      </label>
+
+      @if (importError()) {
+        <div class="alert danger"><hr-icon name="alert" [size]="16" /> {{ importError() }}</div>
+      }
+
+      @if (importResult(); as r) {
+        <div class="alert" [class.success]="r.status === 'success'" [class.warning]="r.status !== 'success'">
+          <hr-icon [name]="r.status === 'success' ? 'checkCircle' : 'alert'" [size]="16" />
+          <div>
+            <strong>{{ r.message }}</strong>
+            <small>
+              {{ r.created }} yeni plan • {{ r.updated }} güncelleme
+              @if (r.dates.length) { • Tarih: {{ r.dates.join(', ') }} }
+            </small>
+          </div>
+        </div>
+        @if (r.issues.length) {
+          <div class="issues">
+            <strong>Atlanan satırlar</strong>
+            <ul>
+              @for (issue of r.issues; track issue.row) {
+                <li><span>Satır {{ issue.row }}</span> {{ issue.identifier }} — {{ issue.reason }}</li>
+              }
+            </ul>
+          </div>
+        }
+      }
+
+      <div class="import-actions">
+        <button type="button" class="btn-primary" [disabled]="!selectedFile() || uploading()" (click)="upload()">
+          <hr-icon name="upload" [size]="16" />
+          {{ uploading() ? 'Aktarılıyor…' : 'Planı İçe Aktar' }}
+        </button>
+      </div>
+    </article>
+  }
+
+  @if (loading()) {
+    <div class="kpi-grid">
+      @for (i of [1, 2, 3, 4, 5, 6]; track i) { <div class="skeleton kpi-skel"></div> }
+    </div>
+    <div class="skeleton table-skel"></div>
+  } @else if (errorMessage()) {
+    <div class="card error-card">
+      <hr-icon name="alert" [size]="28" />
+      <strong>{{ errorMessage() }}</strong>
+      <button class="btn-secondary" type="button" (click)="load()">Tekrar dene</button>
+    </div>
+  } @else if (overview(); as o) {
+    <!-- ================= KPI ================= -->
+    <div class="kpi-grid">
+      <div class="kpi">
+        <span class="kpi-label"><hr-icon name="users" [size]="15" /> Ekip</span>
+        <span class="kpi-value">{{ o.summary.total_employees }}</span>
+        <span class="kpi-hint">{{ o.summary.excel_plans }} kişi Excel planında</span>
+      </div>
+      <div class="kpi primary">
+        <span class="kpi-label"><hr-icon name="coffee" [size]="15" /> Şu an molada</span>
+        <span class="kpi-value">{{ filterCounts().BREAK }}</span>
+        <span class="kpi-hint">{{ o.summary.working }} kişi çalışıyor</span>
+      </div>
+      <div class="kpi" [class.danger]="filterCounts().OVERTIME > 0">
+        <span class="kpi-label"><hr-icon name="alert" [size]="15" /> Süre aşımında</span>
+        <span class="kpi-value">{{ filterCounts().OVERTIME }}</span>
+        <span class="kpi-hint">Anlık</span>
+      </div>
+      <div class="kpi">
+        <span class="kpi-label"><hr-icon name="activity" [size]="15" /> Alınan mola</span>
+        <span class="kpi-value">{{ o.summary.breaks_taken }}</span>
+        <span class="kpi-hint">Bugün toplam</span>
+      </div>
+      <div class="kpi" [class.warning]="o.summary.total_overtime_seconds > 0">
+        <span class="kpi-label"><hr-icon name="clock" [size]="15" /> Toplam aşım</span>
+        <span class="kpi-value">{{ formatDuration(o.summary.total_overtime_seconds) }}</span>
+        <span class="kpi-hint">Tamamlanan + süren molalar</span>
+      </div>
+      <div class="kpi" [class.success]="o.summary.compliance_rate >= 90" [class.danger]="o.summary.compliance_rate < 70">
+        <span class="kpi-label"><hr-icon name="shield" [size]="15" /> Zamanında dönüş</span>
+        <span class="kpi-value">%{{ o.summary.compliance_rate }}</span>
+        <span class="kpi-hint">Mola uyum oranı</span>
+      </div>
+    </div>
+
+    <!-- ================= TABLO ================= -->
+    <article class="card table-card">
+      <div class="toolbar">
+        <div class="chips">
+          @for (f of filters; track f.key) {
+            <button
+              type="button"
+              class="chip"
+              [class.active]="statusFilter() === f.key"
+              [class.alert]="f.key === 'OVERTIME' && filterCounts().OVERTIME > 0"
+              (click)="statusFilter.set(f.key)"
+            >
+              {{ f.label }} <span>{{ filterCounts()[f.key] }}</span>
+            </button>
+          }
+        </div>
+        <label class="search">
+          <hr-icon name="search" [size]="16" />
+          <input
+            type="search"
+            placeholder="Personel, takım veya sicil ara"
+            [ngModel]="search()"
+            (ngModelChange)="search.set($event)"
+          />
+        </label>
+      </div>
+
+      @if (rows().length === 0) {
+        <div class="empty">
+          <hr-icon name="users" [size]="28" />
+          <strong>Bu filtreye uyan personel yok</strong>
+          <span>Filtreyi değiştirin veya arama ifadesini temizleyin.</span>
+        </div>
+      } @else {
+        <div class="table-scroll">
+          <table class="grid-table">
+            <thead>
+              <tr>
+                <th>Personel</th>
+                <th>Durum</th>
+                <th>Vardiya</th>
+                <th>Mola hakkı</th>
+                <th>Aktif mola</th>
+                <th>Sıradaki plan</th>
+                <th class="num">Aşım</th>
+                <th class="num">Uyum</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of rows(); track row.employee_id) {
+                <tr [class]="'st-' + effectiveStatus(row)">
+                  <td>
+                    <div class="person">
+                      <span class="avatar">{{ initials(row.full_name) }}</span>
+                      <div>
+                        <strong>{{ row.full_name }}</strong>
+                        <small>{{ row.team_name }} • {{ row.position }}</small>
+                      </div>
+                    </div>
+                  </td>
+                  <td>
+                    <span class="status" [class]="'status s-' + effectiveStatus(row)">
+                      <i></i>{{ statusLabels[effectiveStatus(row)] }}
+                    </span>
+                  </td>
+                  <td>
+                    <div class="shift">
+                      <strong>{{ row.plan.start_time }} – {{ row.plan.end_time }}</strong>
+                      <small [class.locked]="row.plan.is_locked">
+                        @if (row.plan.is_locked) { <hr-icon name="lock" [size]="11" /> }
+                        {{ sourceLabels[row.plan.source] }}
+                      </small>
+                    </div>
+                  </td>
+                  <td>
+                    <div class="quota">
+                      <div class="dots">
+                        @for (used of quotaDots(row); track $index) {
+                          <span [class.used]="used"></span>
+                        }
+                      </div>
+                      <small>
+                        {{ row.usage.short_used }}/{{ row.plan.short_break_quota }} kısa
+                        • Yemek {{ row.usage.meal_used ? '✓' : '—' }}
+                      </small>
+                    </div>
+                  </td>
+                  <td>
+                    @if (row.active_break; as a) {
+                      <div class="live-break" [class.over]="liveRemaining(row) < 0">
+                        <div class="lb-top">
+                          <span>{{ a.break_type === 'MEAL' ? 'Yemek' : a.sequence_no + '. mola' }}</span>
+                          <strong>{{ isToday() ? liveLabel(row) : '—' }}</strong>
+                        </div>
+                        <div class="lb-bar"><div [style.width.%]="liveProgress(row)"></div></div>
+                        <small>Dönüş {{ formatClock(a.expected_end_at) }}</small>
+                      </div>
+                    } @else {
+                      <span class="muted">—</span>
+                    }
+                  </td>
+                  <td>
+                    @if (row.next_planned_break; as n) {
+                      <span class="next">{{ n.time }} <small>({{ n.sequence_no }}. mola)</small></span>
+                    } @else {
+                      <span class="muted">Serbest</span>
+                    }
+                  </td>
+                  <td class="num">
+                    <span [class.bad]="row.usage.total_overtime_seconds > 0">
+                      {{ row.usage.total_overtime_seconds > 0 ? '+' + formatDuration(row.usage.total_overtime_seconds) : '—' }}
+                    </span>
+                  </td>
+                  <td class="num">
+                    <span
+                      class="rate"
+                      [class.good]="row.usage.compliance_rate === 100"
+                      [class.bad]="row.usage.compliance_rate < 70"
+                    >%{{ row.usage.compliance_rate }}</span>
+                  </td>
+                  <td>
+                    <a class="row-link" [routerLink]="['/team-performance']" [queryParams]="{ employee: row.employee_id }" title="Gelişim profili ve not">
+                      <hr-icon name="message" [size]="16" />
+                    </a>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </article>
+  }
+</section>

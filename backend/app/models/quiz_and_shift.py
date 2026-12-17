@@ -41,3 +41,12 @@ class ShiftSchedule(Base):
     lunch_break = Column(String(20), default="12:30 - 13:00")
     break_2 = Column(String(20), default="15:00 - 15:15")
     break_3 = Column(String(20), default="16:45 - 17:00")
+    break_4 = Column(String(20), nullable=True)
+
+    # Mola takip modülü: günlük kısa mola hakkı ve planın kaynağı
+    short_break_quota = Column(Integer, nullable=False, default=3, server_default="3")
+    short_break_minutes = Column(Integer, nullable=False, default=15, server_default="15")
+    meal_break_minutes = Column(Integer, nullable=False, default=30, server_default="30")
+    plan_source = Column(String(20), nullable=False, default="MANUAL", server_default="MANUAL")  # EXCEL | MANAGER | EMPLOYEE | MANUAL
+    is_locked = Column(Boolean, nullable=False, default=False, server_default="false")
+    updated_at = Column(DateTime(timezone=True), nullable=True, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))

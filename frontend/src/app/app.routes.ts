@@ -5,6 +5,7 @@ import { authGuard } from './core/guards/auth.guard';
 import { companyUserGuard } from './core/guards/company-user.guard';
 import { defaultRouteGuard } from './core/guards/default-route.guard';
 import { managerGuard } from './core/guards/manager.guard';
+import { leaderOrManagerGuard } from './core/guards/leader-or-manager.guard';
 import { platformOwnerGuard } from './core/guards/platform-owner.guard';
 
 import { MainLayoutComponent } from './layout/main-layout/main-layout.component';
@@ -24,6 +25,10 @@ import { ShiftScheduleComponent } from './pages/shift/shift-schedule.component';
 import { AnnouncementsComponent } from './pages/announcements/announcements.component';
 import { CompanySettingsComponent } from './pages/company-settings/company-settings.component';
 import { TimesheetsComponent } from './pages/timesheets/timesheets.component';
+import { MyBreaksComponent } from './pages/breaks/my-breaks/my-breaks.component';
+import { TeamBreaksComponent } from './pages/breaks/team-breaks/team-breaks.component';
+import { MyDevelopmentComponent } from './pages/performance/my-development/my-development.component';
+import { TeamCoachingComponent } from './pages/performance/team-coaching/team-coaching.component';
 
 export const routes: Routes = [
   {
@@ -69,6 +74,30 @@ export const routes: Routes = [
         path: 'timesheets',
         component: TimesheetsComponent,
         canActivate: [companyUserGuard]
+      },
+      {
+        path: 'breaks',
+        component: MyBreaksComponent,
+        canActivate: [companyUserGuard],
+        title: 'Mola Takibim'
+      },
+      {
+        path: 'team-breaks',
+        component: TeamBreaksComponent,
+        canActivate: [leaderOrManagerGuard],
+        title: 'Ekip Mola Monitörü'
+      },
+      {
+        path: 'development',
+        component: MyDevelopmentComponent,
+        canActivate: [companyUserGuard],
+        title: 'Gelişim ve Hedeflerim'
+      },
+      {
+        path: 'team-performance',
+        component: TeamCoachingComponent,
+        canActivate: [leaderOrManagerGuard],
+        title: 'Ekip Performansı'
       },
       {
         path: 'leaves/my',

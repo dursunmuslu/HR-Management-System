@@ -1,7 +1,8 @@
 from datetime import date
 from io import BytesIO
 from typing import Optional
-from fastapi import APIRouter, Depends, UploadFile, File, HTTPException
+from fastapi import APIRouter, Depends, UploadFile, File, HTTPException, Query
+from fastapi.responses import Response
 import pandas as pd
 from sqlalchemy.orm import Session
 
@@ -10,9 +11,10 @@ from app.models.department import Department
 from app.models.employee import Employee
 from app.models.team import Team
 from app.models.user import User
-from app.security.auth_dependency import require_manager_or_owner
+from app.security.auth_dependency import require_manager_or_owner, require_leader_or_manager
 from app.security.password import hash_password
 from app.security.user_role import UserRole
+from app.services import shift_excel_service
 
 router = APIRouter(prefix="/bulk", tags=["Bulk Operations"])
 
@@ -151,3 +153,45 @@ async def upload_employees_excel(
     except Exception as e:
         db.rollback()
         raise HTTPException(status_code=500, detail=f"Excel aktarım hatası: {str(e)}")
+
+
+# ================= GÜNLÜK MOLA PLANI (SABAH EXCEL'İ) =================
+
+MAX_UPLOAD_BYTES = 5 * 1024 * 1024
+
+
+@router.post("/upload-shifts")
+async def upload_daily_shift_plan(
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_leader_or_manager),
+):
+    """
+    Sabah yüklenen Excel ile personelin o günkü vardiya ve mola planını
+    otomatik ayarlar. Takım lideri yalnızca kendi ekibini güncelleyebilir.
+    """
+    name = (file.filename or "").lower()
+    if not name.endswith((".xlsx", ".xls", ".csv")):
+        raise HTTPException(status_code=400, detail="Yalnızca .xlsx, .xls veya .csv dosyası yüklenebilir.")
+
+    content = await file.read()
+    if len(content) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail="Dosya boyutu 5 MB sınırını aşıyor.")
+
+    return shift_excel_service.import_daily_plan(db, current_user, content, name)
+
+
+@router.get("/shift-template")
+def download_daily_shift_template(
+    work_date: Optional[date] = Query(default=None),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_leader_or_manager),
+):
+    """Ekibinizle önceden doldurulmuş günlük mola planı şablonu."""
+    content = shift_excel_service.build_template(db, current_user, work_date)
+    filename = f"gunluk_mola_plani_{(work_date or date.today()).isoformat()}.xlsx"
+    return Response(
+        content=content,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
