@@ -21,7 +21,8 @@
       <strong>{{ errorMessage() }}</strong>
       <button type="button" class="btn-secondary" (click)="load()">Tekrar dene</button>
     </div>
-  } @else if (data(); as d) {
+  } @else if (data()) {
+    @let d = data()!;
     <!-- ÖZET BANDI -->
     <div class="summary-banner" [class.good]="d.kpis.below_target_count === 0" [class.alert]="d.kpis.high_severity_count > 0">
       <hr-icon [name]="d.kpis.below_target_count === 0 ? 'award' : 'target'" [size]="24" />

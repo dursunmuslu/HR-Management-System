@@ -38,7 +38,8 @@
         <hr-icon name="refresh" [size]="16" /> Tekrar dene
       </button>
     </div>
-  } @else if (state(); as s) {
+  } @else if (state()) {
+    @let s = state()!;
     <div class="layout">
       <!-- ========================== SOL KOLON ========================== -->
       <div class="main-col">

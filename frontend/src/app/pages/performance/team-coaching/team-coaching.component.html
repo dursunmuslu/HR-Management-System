@@ -21,7 +21,8 @@
       <strong>{{ errorMessage() }}</strong>
       <button type="button" class="btn-secondary" (click)="loadOverview()">Tekrar dene</button>
     </div>
-  } @else if (overview(); as o) {
+  } @else if (overview()) {
+    @let o = overview()!;
     <div class="kpi-grid">
       <div class="kpi">
         <span class="kpi-label"><hr-icon name="users" [size]="15" /> Ekip</span>
@@ -104,7 +105,8 @@
       <div class="detail">
         @if (detailLoading()) {
           <div class="skeleton block-skel"></div>
-        } @else if (detail(); as d) {
+        } @else if (detail()) {
+    @let d = detail()!;
           <article class="card profile">
             <div class="profile-head">
               <span class="big-avatar">{{ initials(d.employee.full_name) }}</span>

@@ -84,7 +84,7 @@ export interface AcknowledgeEvent {
                   } @else {
                     <div class="actions">
                       <button type="button" class="ghost" (click)="startReply(note)">Yanıt yaz</button>
-                      <button type="button" class="primary" [disabled]="busyId() === note.id" (click)="acknowledge.emit({ note, reply: null })">
+                      <button type="button" class="primary" [disabled]="busyId() === note.id" (click)="acknowledge.emit({ note: note, reply: null })">
                         <hr-icon name="check" [size]="14" /> Okudum
                       </button>
                     </div>

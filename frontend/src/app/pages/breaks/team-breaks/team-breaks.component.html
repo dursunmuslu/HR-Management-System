@@ -143,7 +143,8 @@
       <strong>{{ errorMessage() }}</strong>
       <button class="btn-secondary" type="button" (click)="load()">Tekrar dene</button>
     </div>
-  } @else if (overview(); as o) {
+  } @else if (overview()) {
+    @let o = overview()!;
     <!-- ================= KPI ================= -->
     <div class="kpi-grid">
       <div class="kpi">
