@@ -20,6 +20,7 @@ import {
   PLAN_SOURCE_LABELS,
   ShiftPhase
 } from '../../../core/models/break.model';
+import { BreakAlert, BreakAlertService } from '../../../core/services/break-alert.service';
 import { BreakService } from '../../../core/services/break.service';
 import { HrIconComponent } from '../../../shared/components/hr-icon.component';
 import {
@@ -40,6 +41,9 @@ interface PlanForm {
   end: string;
 }
 
+/** Personelin ertelediği hatırlatmalar; plan değişmez, yalnızca uyarı kayar. */
+type SnoozeState = Partial<Record<BreakType, { key: string; until: number }>>;
+
 interface TimelineMarker {
   left: number;
   label: string;
@@ -51,6 +55,7 @@ const RING_RADIUS = 104;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 const MEAL_RADAR_SECONDS = 90 * 60;
 const WARNING_SECONDS = 120;
+const SNOOZE_KEY = 'hr_break_snooze';
 
 @Component({
   selector: 'app-my-breaks',
@@ -61,6 +66,7 @@ const WARNING_SECONDS = 120;
 })
 export class MyBreaksComponent implements OnInit, OnDestroy {
   private readonly breakService = inject(BreakService);
+  private readonly breakAlerts = inject(BreakAlertService);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly destroyRef = inject(DestroyRef);
   private readonly isBrowser = isPlatformBrowser(this.platformId);
@@ -74,6 +80,8 @@ export class MyBreaksComponent implements OnInit, OnDestroy {
   readonly toast = signal<{ kind: 'info' | 'success' | 'danger'; text: string } | null>(null);
   readonly editing = signal(false);
   readonly showReport = signal(false);
+  readonly snoozeOptions = [15, 30, 60];
+  private readonly snooze = signal<SnoozeState>({});
 
   private readonly serverOffsetMs = signal(0);
   private readonly tickMs = signal(Date.now());
@@ -153,13 +161,13 @@ export class MyBreaksComponent implements OnInit, OnDestroy {
   readonly nextBreakSeconds = computed(() => {
     const next = this.state()?.next_planned_break;
     if (!next) return null;
-    return Math.round((new Date(next.at).getTime() - this.now().getTime()) / 1000);
+    return Math.round((this.dueAt('SHORT', next.at) - this.now().getTime()) / 1000);
   });
 
   readonly mealSeconds = computed(() => {
     const meal = this.state()?.planned_meal;
     if (!meal) return null;
-    return Math.round((new Date(meal.at).getTime() - this.now().getTime()) / 1000);
+    return Math.round((this.dueAt('MEAL', meal.at) - this.now().getTime()) / 1000);
   });
 
   readonly showMealRadar = computed(() => {
@@ -228,6 +236,7 @@ export class MyBreaksComponent implements OnInit, OnDestroy {
     this.loadHistory();
 
     if (this.isBrowser) {
+      this.restoreSnooze();
       this.timerId = setInterval(() => {
         this.tickMs.set(Date.now());
         this.checkAlerts();
@@ -254,6 +263,79 @@ export class MyBreaksComponent implements OnInit, OnDestroy {
       if (this.active()) this.requestWakeLock();
     }
   };
+
+  // ---------------------------------------------------------------- erteleme
+  /** Hatırlatmanın geçerli zamanı: ertelendiyse erteleme saati, değilse plan. */
+  private dueAt(type: BreakType, plannedAt: string): number {
+    const planned = new Date(plannedAt).getTime();
+    return Math.max(planned, this.snoozeUntil(type) ?? 0);
+  }
+
+  private snoozeUntil(type: BreakType): number | null {
+    const entry = this.snooze()[type];
+    return entry && entry.key === this.snoozeKey(type) ? entry.until : null;
+  }
+
+  /** Erteleme yalnızca aynı kişi, aynı iş günü ve aynı sıradaki mola için geçerlidir. */
+  private snoozeKey(type: BreakType): string {
+    const s = this.state();
+    return s ? `${s.employee.id}|${s.work_date}|${type === 'SHORT' ? s.usage.short_used : 'meal'}` : '';
+  }
+
+  snoozedUntil(type: BreakType): string | null {
+    const until = this.snoozeUntil(type);
+    return until ? formatClock(new Date(until).toISOString()) : null;
+  }
+
+  postpone(type: BreakType, minutes: number): void {
+    const next: SnoozeState = {
+      ...this.snooze(),
+      [type]: { key: this.snoozeKey(type), until: this.now().getTime() + minutes * 60_000 }
+    };
+    this.snooze.set(next);
+    try {
+      localStorage.setItem(SNOOZE_KEY, JSON.stringify(next));
+    } catch {
+      /* Depolama kapalıysa erteleme sayfa açık kaldıkça geçerlidir */
+    }
+    this.unlockAudio();
+    void this.breakAlerts.requestPermission().then(() => this.syncAlerts());
+    this.showToast('info', `Hatırlatma ${this.snoozedUntil(type)} saatine ertelendi. Mola hakkınız duruyor.`);
+  }
+
+  private restoreSnooze(): void {
+    try {
+      const saved = JSON.parse(localStorage.getItem(SNOOZE_KEY) ?? 'null') as SnoozeState | null;
+      if (saved) this.snooze.set(saved);
+    } catch {
+      /* Bozuk kayıt yok sayılır */
+    }
+  }
+
+  /** Telefon bildirimlerini güncel duruma göre yeniden planlar. */
+  private syncAlerts(): void {
+    const s = this.state();
+    if (!s) return;
+    const toDevice = (ms: number): Date => new Date(ms - this.serverOffsetMs());
+    const alerts: BreakAlert[] = [];
+
+    if (s.active_break) {
+      const a = s.active_break;
+      const end = new Date(a.expected_end_at).getTime();
+      alerts.push(
+        { id: 101, title: 'Son 2 dakika', body: `${a.title} bitmek üzere. Dönüş saati: ${formatClock(a.expected_end_at)}`, at: toDevice(end - WARNING_SECONDS * 1000) },
+        { id: 102, title: 'Mola süresi doldu', body: 'Molayı bitirip çalışmaya dönebilirsiniz.', at: toDevice(end) }
+      );
+    } else {
+      if (s.next_planned_break) {
+        alerts.push({ id: 103, title: 'Mola saatiniz geldi', body: 'Hazır olduğunuzda molanızı başlatın veya erteleyin.', at: toDevice(this.dueAt('SHORT', s.next_planned_break.at)) });
+      }
+      if (s.planned_meal) {
+        alerts.push({ id: 104, title: 'Yemek saatiniz geldi', body: 'Hazır olduğunuzda yemek molanızı başlatın veya erteleyin.', at: toDevice(this.dueAt('MEAL', s.planned_meal.at)) });
+      }
+    }
+    this.breakAlerts.sync(alerts);
+  }
 
   // ------------------------------------------------------------------- data
   load(silent = false): void {
@@ -288,6 +370,7 @@ export class MyBreaksComponent implements OnInit, OnDestroy {
     }
 
     if (!this.editing()) this.resetForm();
+    this.syncAlerts();
   }
 
   // ---------------------------------------------------------------- actions
@@ -414,7 +497,11 @@ export class MyBreaksComponent implements OnInit, OnDestroy {
   // ------------------------------------------------------- notifications
   private checkAlerts(): void {
     const active = this.active();
-    if (!active) return;
+    if (!active) {
+      this.checkReminder('SHORT', this.nextBreakSeconds());
+      this.checkReminder('MEAL', this.mealSeconds());
+      return;
+    }
     const remaining = this.activeRemaining();
     const label = active.break_type === 'MEAL' ? 'Yemek molası' : `${active.sequence_no}. mola`;
 
@@ -436,7 +523,23 @@ export class MyBreaksComponent implements OnInit, OnDestroy {
     }
   }
 
+  /** Planlanan (veya ertelenen) saat geldiğinde bir kez uyarır; molayı başlatmaz. */
+  private checkReminder(type: BreakType, seconds: number | null): void {
+    if (seconds === null || seconds > 0 || seconds < -60) return;
+    const key = `${this.snoozeKey(type)}-${type}-${this.snoozedUntil(type) ?? 'plan'}`;
+    if (this.notified.has(key)) return;
+    this.notified.add(key);
+    const title = type === 'MEAL' ? 'Yemek saatiniz geldi' : 'Mola saatiniz geldi';
+    this.notify(title, 'Hazır olduğunuzda başlatın veya erteleyin.');
+    this.showToast('info', `${title}. Hazır olduğunuzda başlatın veya erteleyin.`);
+    this.beep(1);
+  }
+
   private ensureNotificationPermission(): void {
+    if (this.breakAlerts.isNative) {
+      void this.breakAlerts.requestPermission().then(() => this.syncAlerts());
+      return;
+    }
     if (!this.isBrowser || !('Notification' in window)) return;
     if (Notification.permission === 'default') {
       Notification.requestPermission().catch(() => undefined);

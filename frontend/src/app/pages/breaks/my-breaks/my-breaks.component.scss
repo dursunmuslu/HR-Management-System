@@ -254,8 +254,37 @@
   background: ui.$surface;
   color: ui.$primary;
 
+  flex-wrap: wrap;
+
   span { display: block; color: ui.$muted; font-size: 12px; }
   strong { color: ui.$ink; font-size: 15px; font-variant-numeric: tabular-nums; }
+
+  .reminder-text { flex: 1; min-width: 0; }
+
+  .snooze {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    padding-top: 10px;
+    border-top: 1px solid rgba(15, 23, 42, 0.08);
+
+    span { flex: 1; }
+    button {
+      min-width: 52px;
+      height: 36px;
+      padding: 0 10px;
+      border: 1px solid ui.$line;
+      border-radius: 10px;
+      background: ui.$surface;
+      color: ui.$ink-2;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      &:hover { border-color: currentColor; }
+    }
+  }
 
   &.due { border-color: ui.$primary; background: ui.$primary-soft; strong { color: ui.$primary-ink; } }
   &.meal { color: ui.$meal; &.due { border-color: ui.$meal; background: ui.$meal-soft; strong { color: #9a3412; } } }
@@ -267,7 +296,17 @@
   grid-template-columns: 1fr 1fr;
   gap: 16px;
 
-  @media (max-width: 560px) { grid-template-columns: 1fr; }
+  @media (max-width: 560px) { gap: 10px; }
+}
+
+.manual-note {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  color: ui.$muted;
+  font-size: 13px;
+  line-height: 1.5;
+  hr-icon { flex-shrink: 0; margin-top: 2px; color: ui.$primary; }
 }
 
 .action-card {
@@ -788,6 +827,11 @@
 }
 
 @media (max-width: 600px) {
+  /* Telefonda başlat düğmeleri kaydırmadan görünsün */
+  .shift-card, .action-grid, .manual-note { order: -1; }
+  .action-card { padding: 16px; strong { font-size: 15px; } }
+  .page-header .clock-card { display: none; }
+  .link-btn { min-height: 40px; }
   .shift-card .countdown { font-size: 32px; }
   .ring-wrap { width: 210px; height: 210px; }
   .ring-wrap .ring-center strong { font-size: 40px; }

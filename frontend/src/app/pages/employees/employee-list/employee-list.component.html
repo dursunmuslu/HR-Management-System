@@ -9,7 +9,7 @@
       </p>
     </div>
 
-    <div style="display: flex; gap: 10px; align-items: center;">
+    <div class="page-actions">
       <input
         type="file"
         #excelInput
@@ -273,6 +273,52 @@
             }
           </tbody>
         </table>
+      </div>
+
+      <div class="mobile-list">
+        @for (employee of filteredEmployees; track employee.id) {
+          <article class="employee-card">
+            <div class="employee-card-header">
+              <div class="employee-cell">
+                <div class="avatar">{{ getInitials(employee) }}</div>
+                <div>
+                  <strong>{{ getFullName(employee) }}</strong>
+                  <small>&#64;{{ getDisplayUsername(employee) }}</small>
+                </div>
+              </div>
+              <span class="leave-balance">{{ getLeaveBalance(employee) }} gün izin</span>
+            </div>
+
+            <div class="employee-details">
+              <div><span>Departman</span><strong>{{ employee.department || 'Genel Departman' }}</strong></div>
+              <div><span>Takım</span><strong>{{ getTeamName(employee) }}</strong></div>
+              <div><span>Pozisyon</span><strong>{{ employee.position || '-' }}</strong></div>
+              <div><span>Sicil No</span><strong>{{ employee.employee_number }}</strong></div>
+            </div>
+
+            <div class="employee-card-actions">
+              <select
+                class="role-select"
+                aria-label="Rol"
+                [value]="getEmployeeRole(employee)"
+                [disabled]="updatingRoleEmployeeId === employee.id"
+                (change)="changeRole(employee, $event)"
+              >
+                <option value="PERSONEL" [selected]="getEmployeeRole(employee) === 'PERSONEL'">Personel</option>
+                <option value="TAKIM_LIDERI" [selected]="getEmployeeRole(employee) === 'TAKIM_LIDERI'">Takım Lideri</option>
+                <option value="YONETICI" [selected]="getEmployeeRole(employee) === 'YONETICI'">Yönetici</option>
+              </select>
+              <button
+                type="button"
+                class="delete-button"
+                [disabled]="deletingEmployeeId === employee.id"
+                (click)="deleteEmployee(employee)"
+              >
+                {{ deletingEmployeeId === employee.id ? 'Siliniyor...' : 'Sil' }}
+              </button>
+            </div>
+          </article>
+        }
       </div>
 
     }

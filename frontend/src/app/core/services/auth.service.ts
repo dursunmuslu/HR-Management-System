@@ -15,6 +15,7 @@ import {
   tap
 } from 'rxjs';
 
+import { BreakAlertService } from './break-alert.service';
 import { environment } from '../../../environments/environment';
 
 import {
@@ -32,6 +33,7 @@ export class AuthService {
 
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
+  private readonly breakAlerts = inject(BreakAlertService);
   private readonly platformId = inject(PLATFORM_ID);
 
   private readonly apiUrl =
@@ -267,6 +269,8 @@ export class AuthService {
 
 
   logout(): void {
+    this.breakAlerts.clear();
+
     if (this.isBrowser) {
       localStorage.removeItem(
         this.tokenKey

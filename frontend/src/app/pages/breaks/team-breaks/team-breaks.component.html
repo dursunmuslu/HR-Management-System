@@ -245,7 +245,7 @@
                       <i></i>{{ statusLabels[effectiveStatus(row)] }}
                     </span>
                   </td>
-                  <td>
+                  <td data-label="Vardiya">
                     <div class="shift">
                       <strong>{{ row.plan.start_time }} – {{ row.plan.end_time }}</strong>
                       <small [class.locked]="row.plan.is_locked">
@@ -254,7 +254,7 @@
                       </small>
                     </div>
                   </td>
-                  <td>
+                  <td data-label="Mola hakkı">
                     <div class="quota">
                       <div class="dots">
                         @for (used of quotaDots(row); track $index) {
@@ -267,7 +267,7 @@
                       </small>
                     </div>
                   </td>
-                  <td>
+                  <td data-label="Aktif mola">
                     @if (row.active_break; as a) {
                       <div class="live-break" [class.over]="liveRemaining(row) < 0">
                         <div class="lb-top">
@@ -281,19 +281,19 @@
                       <span class="muted">—</span>
                     }
                   </td>
-                  <td>
+                  <td data-label="Sıradaki plan">
                     @if (row.next_planned_break; as n) {
                       <span class="next">{{ n.time }} <small>({{ n.sequence_no }}. mola)</small></span>
                     } @else {
                       <span class="muted">Serbest</span>
                     }
                   </td>
-                  <td class="num">
+                  <td class="num" data-label="Aşım">
                     <span [class.bad]="row.usage.total_overtime_seconds > 0">
                       {{ row.usage.total_overtime_seconds > 0 ? '+' + formatDuration(row.usage.total_overtime_seconds) : '—' }}
                     </span>
                   </td>
-                  <td class="num">
+                  <td class="num" data-label="Uyum">
                     <span
                       class="rate"
                       [class.good]="row.usage.compliance_rate === 100"

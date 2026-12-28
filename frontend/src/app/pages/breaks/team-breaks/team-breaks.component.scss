@@ -390,3 +390,50 @@
   color: ui.$muted;
   &:hover { background: ui.$primary-soft; color: ui.$primary; }
 }
+
+/* ---------------- telefon: her personel bir kart ---------------- */
+@media (max-width: 768px) {
+  .toolbar { padding: 14px; }
+  .chips { flex-wrap: nowrap; width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .chip { flex-shrink: 0; height: 38px; }
+  .search { width: 100%; height: 44px; }
+
+  .grid-table {
+    display: block !important;
+    min-width: 0;
+
+    thead { display: none; }
+    tbody { display: block; }
+
+    tr {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      padding: 16px 14px;
+      border-bottom: 1px solid ui.$line;
+    }
+
+    td, .num {
+      min-width: 0;
+      padding: 0;
+      border: 0;
+      text-align: left;
+      white-space: normal;
+    }
+
+    td:nth-child(1) { grid-column: 1 / -1; padding-right: 48px; }
+    td:nth-child(2) { grid-column: 1 / -1; }
+    td:nth-child(9) { position: absolute; top: 14px; right: 10px; }
+
+    td[data-label]::before {
+      content: attr(data-label);
+      display: block;
+      margin-bottom: 3px;
+      color: ui.$muted;
+      font-size: 12px;
+    }
+  }
+
+  .row-link { width: 40px; height: 40px; }
+}

@@ -99,8 +99,11 @@
             @if (s.next_planned_break; as next) {
               <div class="reminder" [class.due]="(nextBreakSeconds() ?? 1) <= 0">
                 <hr-icon name="coffee" [size]="20" />
-                <div>
-                  <span>{{ next.sequence_no }}. mola planı • {{ next.time }}</span>
+                <div class="reminder-text">
+                  <span>
+                    {{ next.sequence_no }}. mola planı • {{ next.time }}
+                    @if (snoozedUntil('SHORT'); as until) { • {{ until }} saatine ertelendi }
+                  </span>
                   <strong>
                     @if ((nextBreakSeconds() ?? 0) > 0) {
                       Molaya kalan {{ formatHms(nextBreakSeconds() ?? 0) }}
@@ -109,14 +112,23 @@
                     }
                   </strong>
                 </div>
+                <div class="snooze" role="group" aria-label="Hatırlatmayı ertele">
+                  <span>İşim uzadı, ertele</span>
+                  @for (m of snoozeOptions; track m) {
+                    <button type="button" (click)="postpone('SHORT', m)">{{ m === 60 ? '1 sa' : m + ' dk' }}</button>
+                  }
+                </div>
               </div>
             }
 
             @if (showMealRadar() && s.planned_meal; as meal) {
               <div class="reminder meal" [class.due]="(mealSeconds() ?? 1) <= 0">
                 <hr-icon name="meal" [size]="20" />
-                <div>
-                  <span>Yemek planı • {{ meal.time }}</span>
+                <div class="reminder-text">
+                  <span>
+                    Yemek planı • {{ meal.time }}
+                    @if (snoozedUntil('MEAL'); as until) { • {{ until }} saatine ertelendi }
+                  </span>
                   <strong>
                     @if ((mealSeconds() ?? 0) > 0) {
                       Yemeğe kalan {{ formatHms(mealSeconds() ?? 0) }}
@@ -124,6 +136,12 @@
                       Yemek saati geldi
                     }
                   </strong>
+                </div>
+                <div class="snooze" role="group" aria-label="Hatırlatmayı ertele">
+                  <span>İşim uzadı, ertele</span>
+                  @for (m of snoozeOptions; track m) {
+                    <button type="button" (click)="postpone('MEAL', m)">{{ m === 60 ? '1 sa' : m + ' dk' }}</button>
+                  }
                 </div>
               </div>
             }
@@ -212,6 +230,10 @@
               <span class="hint">{{ s.usage.meal_used ? 'Kullanıldı' : '1 yemek hakkı' }}</span>
             </button>
           </div>
+          <p class="manual-note">
+            <hr-icon name="play" [size]="15" />
+            <span>Molayı siz başlatır, siz bitirirsiniz. Planlı saat yalnızca hatırlatmadır; işiniz uzarsa hakkınız yanmaz, süre başlattığınız anda işler.</span>
+          </p>
         }
 
         <!-- 4. BUGÜNKÜ HAREKETLER -->

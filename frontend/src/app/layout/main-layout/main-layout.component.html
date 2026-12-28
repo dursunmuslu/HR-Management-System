@@ -297,6 +297,7 @@
     <header class="topbar">
       <button
         class="menu-button"
+        [class.has-bottom-nav]="!isPlatformOwner"
         type="button"
         aria-label="Menüyü aç"
         (click)="toggleSidebar()"
@@ -305,8 +306,11 @@
       </button>
 
       <div class="topbar-title">
-        <strong>
+        <strong class="title-full">
           {{ applicationTitle }}
+        </strong>
+        <strong class="title-short">
+          {{ isPlatformOwner ? 'HR Platform' : 'Orvia HR' }}
         </strong>
 
         <span>
@@ -335,4 +339,35 @@
       <router-outlet />
     </main>
   </div>
+
+  <!-- TELEFON ALT MENÜSÜ -->
+  @if (!isPlatformOwner) {
+    <nav class="bottom-nav" aria-label="Hızlı menü">
+      <a routerLink="/dashboard" routerLinkActive="active" ariaCurrentWhenActive="page">
+        <hr-icon name="home" [size]="22" /><span>Ana Sayfa</span>
+      </a>
+      @if (showShifts) {
+        <a routerLink="/breaks" routerLinkActive="active" ariaCurrentWhenActive="page">
+          <hr-icon name="coffee" [size]="22" /><span>Molam</span>
+        </a>
+      }
+      @if (isLeaderOrManager && showShifts) {
+        <a routerLink="/team-breaks" routerLinkActive="active" ariaCurrentWhenActive="page">
+          <hr-icon name="users" [size]="22" /><span>Ekip</span>
+        </a>
+      } @else if (showAnnouncements) {
+        <a routerLink="/announcements" routerLinkActive="active" ariaCurrentWhenActive="page">
+          <hr-icon name="bell" [size]="22" /><span>Duyurular</span>
+        </a>
+      }
+      @if (showLeaves) {
+        <a routerLink="/leaves/my" routerLinkActive="active" ariaCurrentWhenActive="page">
+          <hr-icon name="calendar" [size]="22" /><span>İzinler</span>
+        </a>
+      }
+      <button type="button" (click)="toggleSidebar()">
+        <hr-icon name="menu" [size]="22" /><span>Menü</span>
+      </button>
+    </nav>
+  }
 </div>

@@ -5,7 +5,9 @@ from sqlalchemy.orm import Session
 from app.database.database import get_db
 from app.models.company import Company
 from app.models.user import User
+from app.schemas.company_schema import CompanyResponse, CompanyUpdate
 from app.security.auth_dependency import get_current_user, require_manager_or_owner
+from app.services.company_service import CompanyService
 
 router = APIRouter(prefix="/companies", tags=["Companies"])
 
@@ -16,6 +18,23 @@ class CompanyModuleSettingsSchema(BaseModel):
     is_shifts_enabled: bool = True
     is_leaves_enabled: bool = True
     is_timesheets_enabled: bool = True
+
+
+@router.get("/me", response_model=CompanyResponse)
+def get_my_company(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_manager_or_owner),
+):
+    return CompanyService.get_my_company(db=db, current_user=current_user)
+
+
+@router.put("/me", response_model=CompanyResponse)
+def update_my_company(
+    payload: CompanyUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_manager_or_owner),
+):
+    return CompanyService.update_my_company(db=db, request=payload, current_user=current_user)
 
 
 @router.get("/my-settings", response_model=CompanyModuleSettingsSchema)

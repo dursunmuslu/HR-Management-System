@@ -184,6 +184,8 @@
 }
 
 .password-wrapper input {
+  flex: 1;
+  min-width: 0;
   border: 0;
   box-shadow: none;
 }
@@ -194,7 +196,7 @@
   color: #2563eb;
   background: transparent;
   cursor: pointer;
-  font-size: 10px;
+  font-size: 13px;
   font-weight: 700;
 }
 

@@ -36,7 +36,7 @@
   min-height: 86px;
   align-items: center;
   justify-content: space-between;
-  padding: 18px 22px;
+  padding: calc(18px + var(--safe-top)) 22px 18px;
   border-bottom: 1px solid rgba(148, 163, 184, 0.13);
 }
 
@@ -88,6 +88,7 @@
 .navigation {
   flex: 1;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 20px 15px;
 }
 
@@ -148,7 +149,7 @@
   display: flex;
   align-items: center;
   gap: 11px;
-  padding: 17px;
+  padding: 17px 17px calc(17px + var(--safe-bottom));
   border-top: 1px solid rgba(148, 163, 184, 0.13);
   background: rgba(2, 6, 23, 0.24);
 }
@@ -222,7 +223,7 @@
   min-height: 86px;
   align-items: center;
   gap: 18px;
-  padding: 14px 34px;
+  padding: calc(14px + var(--safe-top)) 34px 14px;
   border-bottom: 1px solid #e6ebf2;
   background: rgba(255, 255, 255, 0.93);
   backdrop-filter: blur(14px);
@@ -288,7 +289,9 @@
   padding: 32px;
 }
 
-.sidebar-overlay {
+.sidebar-overlay,
+.bottom-nav,
+.topbar-title .title-short {
   display: none;
 }
 
@@ -297,6 +300,8 @@
   .sidebar {
     transform: translateX(-100%);
     transition: transform 220ms ease;
+    width: min(300px, 84vw);
+    box-shadow: none;
 
     &.sidebar-open {
       transform: translateX(0);
@@ -330,8 +335,46 @@
 
 @media (max-width: 640px) {
   .topbar {
-    min-height: 72px;
-    padding: 12px 17px;
+    min-height: 60px;
+    gap: 12px;
+    padding: calc(9px + var(--safe-top)) 16px 9px;
+  }
+
+  .menu-button.has-bottom-nav,
+  .topbar-title .title-full { display: none; }
+  .topbar-title .title-short { display: block; font-size: 17px; font-weight: 800; }
+
+  .bottom-nav {
+    position: fixed;
+    z-index: 800;
+    inset: auto 0 0;
+    display: flex;
+    padding: 6px 6px calc(6px + var(--safe-bottom));
+    border-top: 1px solid #e6ebf2;
+    background: #ffffff;
+    box-shadow: 0 -6px 20px rgba(15, 23, 42, 0.05);
+
+    a,
+    button {
+      display: flex;
+      min-width: 0;
+      min-height: 50px;
+      flex: 1;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 0;
+      border: 0;
+      border-radius: 12px;
+      color: #64748b;
+      background: transparent;
+      font-size: 11px;
+      font-weight: 650;
+      text-decoration: none;
+    }
+
+    .active { color: #2563eb; }
   }
 
   .topbar-title span,
@@ -340,6 +383,6 @@
   }
 
   .page-content {
-    padding: 20px 16px;
+    padding: 18px 16px calc(92px + var(--safe-bottom));
   }
 }

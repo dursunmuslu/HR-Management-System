@@ -5,6 +5,8 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
  * Kullanım: <hr-icon name="clock" [size]="18" />
  */
 const ICONS: Record<string, string> = {
+  home: 'M4 11l8-7 8 7 M6 9.5V20h12V9.5 M10 20v-6h4v6',
+  menu: 'M4 7h16 M4 12h16 M4 17h16',
   clock: 'M12 7v5l3 2 M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z',
   coffee: 'M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V9z M16 10h1.5a2.5 2.5 0 0 1 0 5H16 M8 3v3 M12 3v3',
   meal: 'M7 3v8 M5 3v4a2 2 0 0 0 4 0V3 M7 11v10 M17 21V3c-2 1-3 3.5-3 7h3',

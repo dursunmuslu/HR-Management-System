@@ -3,6 +3,7 @@ import { Component, OnInit, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
+import { HrIconComponent } from '../../shared/components/hr-icon.component';
 
 export interface CompanyModuleSettings {
   is_announcements_enabled: boolean;
@@ -17,6 +18,7 @@ export interface CompanyModuleSettings {
   standalone: true,
   imports: [
     CommonModule,
+    HrIconComponent,
     RouterLink,
     RouterLinkActive,
     RouterOutlet
