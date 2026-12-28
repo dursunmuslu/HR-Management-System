@@ -49,6 +49,11 @@ class Team(Base):
         nullable=False,
     )
 
+    description = Column(
+        String(500),
+        nullable=True,
+    )
+
     is_active = Column(
         Boolean,
         nullable=False,

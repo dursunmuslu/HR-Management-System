@@ -63,6 +63,9 @@ engine: Engine = create_engine(
     # Pool'dan bağlantı bekleme süresi.
     pool_timeout=30,
 
+    # Veritabanına ulaşılamazsa sonsuza kadar beklemek yerine hata ver.
+    connect_args={"connect_timeout": 10},
+
     # Üretimde SQL sorgularını loglama.
     echo=False,
 )

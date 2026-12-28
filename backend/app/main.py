@@ -43,6 +43,8 @@ def init_db():
     try:
         with engine.connect() as connection:
             with connection.begin():
+                # Kilitli tabloda sonsuza kadar bekleyip açılışı engelleme
+                connection.execute(text("SET LOCAL lock_timeout = '10s';"))
                 # NOT: Önceki sürümde burada "DROP TABLE IF EXISTS teams CASCADE" vardı;
                 # her yeniden başlatmada takımları sildiği için kaldırıldı.
                 # Mevcut şirket tablosuna eksik modül kolonlarını güvenli şekilde ekle
@@ -59,6 +61,8 @@ def init_db():
     try:
         with engine.connect() as connection:
             with connection.begin():
+                # Kilitli tabloda sonsuza kadar bekleyip açılışı engelleme
+                connection.execute(text("SET LOCAL lock_timeout = '10s';"))
                 # Mola takip modülü: vardiya planına mola hakkı ve plan kaynağı alanları
                 connection.execute(text("ALTER TABLE shift_schedules ADD COLUMN IF NOT EXISTS break_4 VARCHAR(20);"))
                 connection.execute(text("ALTER TABLE shift_schedules ADD COLUMN IF NOT EXISTS short_break_quota INTEGER NOT NULL DEFAULT 3;"))
@@ -70,6 +74,14 @@ def init_db():
     except Exception as e:
         print(f"Mola modulu kolon notu: {e}")
 
+    try:
+        with engine.connect() as connection:
+            with connection.begin():
+                connection.execute(text("SET LOCAL lock_timeout = '10s';"))
+                connection.execute(text("ALTER TABLE teams ADD COLUMN IF NOT EXISTS description VARCHAR(500);"))
+    except Exception as e:
+        print(f"Takim kolon notu: {e}")
+
     Base.metadata.create_all(bind=engine)
 
     db: Session = SessionLocal()
@@ -79,7 +91,7 @@ def init_db():
         if not company:
             company = Company(
                 name="Muslu Teknoloji A.S.",
-                subdomain="muslu",
+                code="MUSLU",
                 is_active=True
             )
             db.add(company)
@@ -213,7 +225,7 @@ def run_seed_fast(db: Session = Depends(get_db)):
         # 1. Sirket
         comp = db.query(Company).first()
         if not comp:
-            comp = Company(name="Muslu Teknoloji A.S.", subdomain="muslu", is_active=True)
+            comp = Company(name="Muslu Teknoloji A.S.", code="MUSLU", is_active=True)
             db.add(comp)
             db.commit()
             db.refresh(comp)
